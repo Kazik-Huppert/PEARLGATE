@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PEARL-GATE Bird-Bone Arms v11</title>
+<meta name="claude:search" content="Animated 3D model of a nuclear pulse propulsion engine whose three fuel arms are hollow bird-bone lattices with thin-film radiator walls. Each Engagement plays in stages: the Hammer from a remote spallation source, the burn of a target made of three equal slices, four waves of exhaust and neutrals, the plasma consuming the inner lattice inside the magnetic field boundary, the exhaust leaving, the walls shedding heat and the next layer converging. Run it automatically or drag the progress slider by hand; turn, zoom and move the view by touch or mouse; switch the remote spallation source between a linear accelerator mast and a synchrotron on the disc and its particles between GeV protons and heavy ions, and switch between three magnetic nozzle coil options. Also called an engine burn animation or fuel-element consumption viewer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: an engineering animation shown at a lecture
+   IDEA a lit cutaway model in a dark display case, run frame by frame
+   PICTURE the three bird-bone arms at the Locus, burning and being consumed, large
+   COLOUR night #06090f, ink #e8ecf2, radiator orange #ff8a3d, bone ivory #e8dcc0, waves amber, violet, cyan, mint
+   TYPE Space Grotesk 600 + Inter
+   LAYOUT title strip, model full width with the stage readout in its corner, controls under it, legend and numbers below */
+:root{color-scheme:dark;--bg:#06090f;--panel:#0d121b;--line:#223044;--ink:#e8ecf2;--mute:#9aa6b8;--hot:#ff8a3d;--bone:#e8dcc0;--cyan:#7fd4ff}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;letter-spacing:-.02em;line-height:1.08;margin:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{padding:20px max(4vw,16px) 12px}
+.top h1{font-size:clamp(26px,3.4vw,40px);text-wrap:balance}
+.top p{margin:8px 0 0;color:var(--mute);max-width:76ch}
+</style>
+<header class="top">
+<h1>How the bird-bone arms are consumed, Engagement by Engagement</h1>
+<p>Each Engagement plays in stages, each at one steady pace shown under the view: the burn, which starts as the Hammer hits the closed target, and its four waves, in which the plasma consumes the inner lattice inside the field boundary; the exhaust leaving; then the lattice column being pushed in from the pile at the coupling disc and the next target converging while the thin film radiators shed their heat.</p>
+</header>
+
+<style>
+.stage{position:relative;display:flex;flex-direction:column;height:min(86vh,880px);min-height:520px;margin:0 max(4vw,16px);border:1px solid var(--line);border-radius:10px;overflow:hidden;background:radial-gradient(ellipse at 50% 40%,#111c2e 0%,#06090f 72%)}
+.viewbox{position:relative;flex:1 1 auto;min-height:0}
+#view{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#view:active{cursor:grabbing}
+#labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.lb{position:absolute;transform:translate(9px,-50%);font-size:13px;line-height:1.25;color:var(--ink);background:rgba(6,9,15,.74);padding:2px 6px;border-radius:4px;white-space:nowrap}
+.lb::before{content:"";position:absolute;left:-9px;top:50%;width:6px;height:6px;margin-top:-3px;border-radius:50%;background:currentColor}
+.lb.f{transform:translate(calc(-100% - 9px),-50%)}.lb.f::before{left:auto;right:-9px}
+.lb.h{color:#ffb37a}.lb.v{color:#b9c6ff}.lb.c{color:var(--cyan)}.lb.g{color:#f0c46a}.lb.b{color:var(--bone)}.lb.r{color:#ff9bb0}
+.hud{flex:none;height:100px;overflow:auto;border-top:1px solid var(--line);background:rgba(6,9,15,.55);padding:8px 12px;font-size:13.5px;line-height:1.4}
+.hud b{display:block;font:600 15px "Space Grotesk",Inter,sans-serif;margin-bottom:2px}
+.hud .w{color:#6b768a}.hud .w.on{color:var(--ink)}
+.hud .clk{display:block;margin-top:5px;color:var(--cyan);font-variant-numeric:tabular-nums}
+#load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-size:14px;padding:16px;text-align:center}
+.bar{flex:none;margin:0 8px 8px;display:flex;align-items:center;gap:10px;background:rgba(6,9,15,.84);border:1px solid var(--line);border-radius:10px;padding:4px 12px 4px 4px}
+.bar input[type=range]{flex:1;accent-color:var(--hot);height:44px;margin:0}
+.bar output{font:600 14px "Space Grotesk",sans-serif;white-space:nowrap;min-width:4.4em;text-align:right;font-variant-numeric:tabular-nums}
+.hint{flex-basis:100%;margin:2px 0 0;color:var(--mute);font-size:13px}
+.narrow{display:none}.auto{pointer-events:none}
+@media(max-width:600px){.hud{font-size:12px;padding:6px 9px;height:150px}.hud b{font-size:14px}.stage{height:88vh;min-height:520px}.wide{display:none}.narrow{display:inline}}
+</style>
+<section class="stage" id="stage">
+<div class="viewbox" id="vb">
+<canvas id="view" role="img" aria-label="Animation: three hollow bird-bone arms converge on a target of three equal slices; each Engagement burns the target, consumes the inner lattice inside the magnetic field boundary, heats the radiator walls and brings the next stored layer in"></canvas>
+<div id="labels"></div>
+<div id="load">Loading the 3D model…</div>
+</div>
+<div class="hud" id="hud" aria-live="polite"><b id="hS">Loading</b><span id="hT"></span><span class="clk" id="hC"></span></div>
+<div class="bar" id="bar"><button type="button" class="main" id="play" aria-pressed="false" title="Manual: drag the slider. Automatic: the animation plays.">Manual</button><input id="scrub" type="range" min="0" max="4000" step="1" value="0" aria-label="Progress through the animation"><output id="scrubOut" for="scrub">0.0 s</output></div>
+</section>
+
+<style>
+.ctl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding:12px max(4vw,16px) 4px}
+.grp{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.grp>span,.sl>span{font-size:13px;color:var(--mute);margin-right:2px}
+button{font:500 14px Inter,sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 14px;cursor:pointer}
+button:hover{border-color:#3b5578}
+button.main{background:#1d3150;border-color:#4a6a96;min-width:92px}
+button[aria-pressed=true]{background:#18243a;border-color:#4a6a96}
+button[aria-pressed=false]{color:var(--mute)}
+button[aria-checked=true]{background:#1f3320;border-color:#6f9a4a}button[aria-checked=false]{color:var(--mute)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.sl{display:flex;align-items:center;gap:10px;flex:1 1 280px}
+input[type=range]{flex:1;accent-color:var(--hot);height:44px;margin:0}
+.sl output{font:600 14px "Space Grotesk",sans-serif;white-space:nowrap;min-width:6.5em;text-align:right;font-variant-numeric:tabular-nums}
+</style>
+<nav class="ctl" aria-label="Animation controls">
+<div class="grp" role="radiogroup" aria-label="Coil option"><span>Coil option</span>
+<button type="button" role="radio" data-o="0" aria-checked="false">1 · 20 T, bigger bubble</button>
+<button type="button" role="radio" data-o="1" aria-checked="false">2 · 10 g at 10 Hz</button>
+<button type="button" role="radio" data-o="2" aria-checked="true">3 · Protected coils</button></div>
+<div class="grp" role="radiogroup" aria-label="Beam particles"><span>Beam</span>
+<button type="button" role="radio" data-b="p" aria-checked="false">GeV protons</button>
+<button type="button" role="radio" data-b="h" aria-checked="true">Heavy ions</button></div>
+<div class="grp"><span>Show</span>
+<button type="button" data-t="mast" aria-pressed="false">Mast: linear accelerator</button>
+<button type="button" data-t="walls" aria-pressed="true"><span class="wide">Thin Film Radiators</span><span class="narrow">TF Radiators</span></button>
+<button type="button" class="auto" id="heatB" aria-pressed="false" tabindex="-1">Heat radii (auto)</button>
+<button type="button" data-t="labels" aria-pressed="true">Labels</button></div>
+<p class="hint">Drag to turn the view · pinch or scroll to zoom · two fingers or right-drag to move it · double-tap to reset</p>
+</nav>
+
+<style>
+.band{padding:22px max(4vw,16px) 36px}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.7fr);gap:28px;align-items:start}
+.band h2{font-size:20px;margin-bottom:10px}
+.lg{list-style:none;margin:0;padding:0;display:grid;gap:8px;font-size:15px}
+.lg li{display:flex;gap:10px;align-items:flex-start}
+.lg i{flex:none;width:14px;height:14px;border-radius:3px;margin-top:4px}
+.note{color:var(--mute);font-size:14px;margin:14px 0 0}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;vertical-align:top;padding:7px 10px 7px 0;border-bottom:1px solid var(--line)}
+th{font:600 13px "Space Grotesk",sans-serif;color:var(--mute)}
+td.v{white-space:nowrap;font-weight:600;text-align:right;padding-right:14px;font-variant-numeric:tabular-nums}
+td.f{color:#c3ccd9}
+.foot{color:var(--mute);font-size:14px;margin-top:14px;max-width:96ch}
+.foot a{color:var(--cyan)}
+.opt th:first-child,.opt td:first-child{width:34%}.opt td{padding-right:14px;font-variant-numeric:tabular-nums}.opt td:not(:first-child){color:#dfe6f0}
+@media(max-width:600px){.opt th:first-child,.opt td:first-child{width:auto}}
+@media(max-width:860px){.cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:block;border:0;padding:2px 0;text-align:left}.stack td.v{text-align:left}.stack td::before{content:attr(data-l);display:block;font:600 12px "Space Grotesk",sans-serif;color:var(--mute)}}
+</style>
+<section class="band">
+<div class="cols">
+<div>
+<h2>What is consumed, and when</h2>
+<ul class="lg">
+<li><i style="background:#6f9a4a"></i><span><b>Coil options</b>, switched with the buttons under the view: <b>1</b>, 20 T coils and a bigger bubble; <b>2</b>, 20 T coils with ten 10 g Engagements a second; <b>3</b>, 70 T as before, with the coil made as a thin ribbon set edge-on to the Locus. The tables at the foot of the page compare them.</span></li>
+<li><i style="background:#3a78c2"></i><span><b>Remote spallation source</b>, switched with the Mast button: on, a linear accelerator in the mast; off, a synchrotron attached to the coupling disc. Its spallation target is the Locus itself: the converged target 23.84 m down the axis from the disc (the pins sit 23.52 m from the Locus and the disc 0.32 m above them). The Beam buttons switch its particles between GeV protons and heavy ions. Either way it delivers 1 MJ a second: one 1 MJ Hammer in options 1 and 3, ten 0.1 MJ Hammers in option 2.</span></li>
+<li><i style="background:#b5485d"></i><span><b>Target</b>, three equal slices: consumed in the burn; the flash and wave ① are its products.</span></li>
+<li><i style="background:#ffbf5a"></i><span><b>①</b> Charged products leave the Locus; the aft half flies straight out aft, freely, touching nothing of the ship.</span></li>
+<li><i style="background:#9fb4ff"></i><span><b>②</b> The field stops the forward half, no nearer than <span data-v="FB">7.0</span> m, and turns it aft. This is where the ship’s push comes from: J = <span data-v="J">520–567</span> kN·s per Engagement.</span></li>
+<li><i style="background:#cfe9ff"></i><span><b>③</b> Gammas (outer shell) and neutrons (inner shell) sublimate the lattice inside <span data-v="SB">0.33</span> m and give the thin film radiators their heat pulse.</span></li>
+<li><i style="background:#9ff5c8"></i><span><b>④</b> The plasma front reaches the rest of the lattice inside <span data-v="FB">7.0</span> m, nearest first, and consumes it; the field turns its vapour aft with the plasma.</span></li>
+<li><i style="background:#b9c6ff"></i><span><b>Field boundary</b> where the forward plasma stops: <span data-v="FB">7.0</span> m is its lower bound, with <span data-v="B">70</span> T filling the hemisphere. The magnetic nozzle coil sits just outside it, at <span data-v="CO">7.7</span> m, each arm holding it with two struts; it is drawn schematically and not yet sized, and a real coil puts the boundary further out, with the radiators moving out with it.</span></li>
+<li><i style="background:#ff8a3d"></i><span><b>Thin film radiators</b> of the permanent bone, from <span data-v="FB">7.0</span> m out to the dock, outside the field boundary: not consumed; they glow with each heat pulse and shed it before the next Engagement.</span></li>
+<li><i style="background:#5a606a"></i><span><b>Targets</b> stacked with no spacing from <span data-v="UW">12.4</span> m out to the dock, each with its own thin-film rim, which goes with it into its burn as tamper.</span></li>
+<li><i style="background:#e8dcc0"></i><span><b>Inner lattice</b>: a column that carries all the stress. Inside <span data-v="FB">7.0</span> m it is consumed at every burn, and it is rebuilt from the end piled up against the coupling disc: folded stages leave the pile on the disc, which empties as they go, unfold at the column’s base and push the whole column <span data-v="FB">7.0</span> m toward the Locus, starting the moment the field has turned the last charged particle. The next target leaves the stack at the column’s peak speed, flies free and docks on the column tip at matched speed, and both reach the Locus as the Hammer hits.</span></li>
+<li><i style="background:#7d8796"></i><span><b>Docking</b>: each arm’s 0.6 m dock is pinned in the clevis of a spring-loaded docking port under the coupling shadow disc.</span></li>
+</ul>
+<p class="note">Drawn choices: targets drawn 33 mm thick (real ones are 19.9 µm), eight per arm shown one by one with the rest of the stack as one column, the same in every option although option 2’s Engagements are a tenth of the mass; the forward products and the lattice vapour turn at the field boundary on a 0.8 m arc, into a cone of up to 24°; each strut inside the boundary glows and thins from the arrival of the plasma front (s ÷ 3.89 %c; inside the sublimation radius, of the neutrons, s ÷ 6.51 %c) to that of the bulk (s ÷ 2.51 %c), over at least 0.2 µs so that it can be seen; the lattice column is pushed from the pile at the coupling disc over the whole convergence, which starts the moment the last drawn charged particle has been turned: from rest to its peak speed, 2 × the boundary ÷ (period − last turn), as the next target docks, then braked to rest at the Locus, with new stages opening out at its base; the next target leaves the stack at that peak speed, flies free and docks on the column tip at matched speed, 2 × the boundary − the wait from the Locus; both reach the Locus as the Hammer hits; the lattice is drawn in bays of the boundary ÷ 20 in option 1 and ÷ 9 in options 2 and 3, 0.78–0.83 m, so that each burn takes whole bays, and its vapour starts along the same lines at 0.8 m bays; the lattice pile on the disc is drawn as a magazine of folded stages holding eight Engagements’ worth, one wafer for each drawn bay, and it empties as the column advances; folded, the real stages an arm takes in eight Engagements of option 3 fill only 8 × 20 × 0.32 cm³ = 51 cm³, so it is drawn far larger than it is, and the ship’s store (not drawn) holds the rest; the Hammer is drawn descending over the last second on screen before it hits. The coils are drawn schematically outside the field boundary and are not sized: one ring in options 1 and 2, one 0.6 m ribbon in option 3, with two struts from every arm that stay outside the boundary. The synchrotron is drawn schematically; its ring and magnets are not sized here. The Hammer’s flight time depends on the particles’ energy, which is not set here; the Beam buttons change only its colour and the words.</p>
+</div>
+<div>
+<h2>Numbers behind the animation</h2>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>Quantity</th><th>Value</th><th>How</th></tr></thead>
+<tbody>
+<tr><td data-l="Quantity">Burn stage pace</td><td class="v" data-l="Value">1 s = 0.5 µs</td><td class="f" data-l="How">4.5 s on screen show the first 2.25 µs after the Hammer</td></tr>
+<tr><td data-l="Quantity">Exhaust stage pace</td><td class="v" data-l="Value">1 s = 1 µs</td><td class="f" data-l="How">from 2.25 µs until the field has turned the last drawn charged particle, when the rebuild starts; how long that is on screen in each option is in the coil options table</td></tr>
+<tr><td data-l="Quantity">Fissions per Engagement</td><td class="v" data-l="Value">0.1638 mol per 100 g</td><td class="f" data-l="How">39 g (the 39 % burnup input) ÷ 238.05 g/mol, and a tenth of it in option 2’s 10 g Engagements; 1 MeV per fission is then 0.1638 mol × 96.485 GJ/(mol·MeV) = 15.81 GJ</td></tr>
+<tr><td data-l="Quantity">Plasma energy E_p</td><td class="v" data-l="Value">2.828–2.856 TJ per 100 g</td><td class="f" data-l="How">(168 MeV of fragments + 10.91–12.65 MeV of the prompt neutrals’ 13.95 MeV absorbed) × 15.81 GJ</td></tr>
+<tr><td data-l="Quantity">Charged products</td><td class="v" data-l="Value">3.89 %c</td><td class="f" data-l="How">√(2 × 2.656 TJ ÷ 39 g): the fragments’ 168 MeV per fission in the fissioned mass</td></tr>
+<tr><td data-l="Quantity">Neutrons</td><td class="v" data-l="Value">6.51 %c</td><td class="f" data-l="How">c √(1 − (939.565 ÷ 941.565)²) at 2 MeV</td></tr>
+<tr><td data-l="Quantity">Gammas</td><td class="v" data-l="Value">c</td><td class="f" data-l="How">299,792 km/s</td></tr>
+<tr><td data-l="Quantity">Plasma, all 100 g</td><td class="v" data-l="Value">v_rms 2.51–2.52 %c</td><td class="f" data-l="How">√(2E_p ÷ m), m = 100 g, and the same for 10 g with a tenth of E_p: the most v_e could be, with every particle leaving straight aft</td></tr>
+<tr><td data-l="Quantity">Lattice vapour</td><td class="v" data-l="Value">drawn 1.0–2.3 %c</td><td class="f" data-l="How">swept out by the plasma; full mixing would give √(2E_p ÷ (m + m_lat)), worked out for each option in the coil options table; poorer mixing leaves it slower</td></tr>
+<tr><td data-l="Quantity">Nozzle coils</td><td class="v" data-l="Value">schematic, not yet sized</td><td class="f" data-l="How">drawn at 1.1 × the field boundary (coil options table), held by two struts from each arm; the 4.9 m ring of an earlier version needs I = 2πaB ÷ μ₀ = 35 MA for 70 T at its 0.1 m winding and stores ½LI² = 15 GJ, with L = μ₀R(ln(8R/a) − 2) = 24.5 µH: about 1 % of the 1.414 TJ it must turn. The standing field the coils must hold, and the magnet it needs, are in the coil options table</td></tr>
+<tr><td data-l="Quantity">Ship’s push per Engagement J</td><td class="v" data-l="Value">520–567 kN·s per 100 g</td><td class="f" data-l="How">¼ m v_rms + ½ m v_rms ⟨cos⟩_f, where m v_rms = 752–756 kN·s and ⟨cos⟩_f runs from (1 + cos 40°) ÷ 2 = 0.883 for a 40° cone to 1 for straight aft; the aft half flies free. That is 69–75 % of m v_rms</td></tr>
+<tr><td data-l="Quantity">Exhaust velocity v_e</td><td class="v" data-l="Value">1.73–1.89 %c</td><td class="f" data-l="How">J ÷ m = 5.20–5.67 Mm/s for the targets, in every option; with the lattice counted, see the coil options table</td></tr>
+<tr><td data-l="Quantity">Thrust</td><td class="v" data-l="Value">520–567 kN</td><td class="f" data-l="How">J × f in every option: one 100 g Engagement a second, or ten of 10 g; the jet power stays E_p × 1 Hz = 2.83–2.86 TW, and the energy J does not use leaves sideways</td></tr>
+<tr><td data-l="Quantity">Mass flow</td><td class="v" data-l="Value">100 g/s + lattice</td><td class="f" data-l="How">the targets’ 100 g a second in every option, plus f × m_lat of lattice (coil options table), which lowers v_e</td></tr>
+<tr><td data-l="Quantity">Burnup per engaged mass (design input)</td><td class="v" data-l="Value">39 %</td><td class="f" data-l="How">39 g of the 100 g fissions and 60 % acts as tamper; UD3 burnup is not given separately</td></tr>
+<tr><td data-l="Quantity">Generations</td><td class="v" data-l="Value">not modelled</td><td class="f" data-l="How">set by the burn, which this animation does not compute</td></tr>
+<tr><td data-l="Quantity">E_γ and E_n forward</td><td class="v" data-l="Value">1.58–7.75 and 8.69–16.28 GJ</td><td class="f" data-l="How">½ × 0.1638 mol × (0.20–0.98 or 1.10–2.06 MeV) × 96.485 GJ/(mol·MeV), per 100 g Engagement</td></tr>
+<tr><td data-l="Quantity">Carbon sublimates inside</td><td class="v" data-l="Value">0.20–0.33 m</td><td class="f" data-l="How">√((E_γ × 0.0279 + E_n × 0.0121) ÷ (2π × 59.7 kJ/g)), r in cm, per 100 g Engagement; √0.1 of it, 0.06–0.10 m, for option 2’s 10 g</td></tr>
+<tr><td data-l="Quantity">Next layers wait beyond</td><td class="v" data-l="Value">8.4–12.4 m</td><td class="f" data-l="How">√((E_γ × 0.0424 + E_n × 0.0692) ÷ (2π × 0.15 kJ/g)): U-238 kept below its 1,405 K melting point; 0.0692 cm²/g = 0.3257 b × (N_A ÷ 238.05 g/mol) × (168 MeV ÷ 2 MeV). Drawn at 12.4 m, or just outside the field boundary where that is further out; option 2 keeps 12.4 m, its smaller pulses leaving the same heat per second</td></tr>
+<tr><td data-l="Quantity">Pin radius y₀</td><td class="v" data-l="Value">3.22 m</td><td class="f" data-l="How">20 m ÷ (√(A² + 1) − √((0.08A)² + 1)), A = 7.3, from the BIS target-burn model</td></tr>
+<tr><td data-l="Quantity">Arm length L₀</td><td class="v" data-l="Value">23.73 m</td><td class="f" data-l="How">y₀ √(A² + 1)</td></tr>
+<tr><td data-l="Quantity">Inclination when flush θ</td><td class="v" data-l="Value">6.35°</td><td class="f" data-l="How">root of y₀ − d cosθ − L₀ sinθ + R_c cosθ cos(φ/2) − (R_c/√3) sin(φ/2) = 0, d = 0.1867 y₀</td></tr>
+<tr><td data-l="Quantity">Apex angle at the tip φ</td><td class="v" data-l="Value">119.5°</td><td class="f" data-l="How">2 atan(√3 √(L₀² − y₀²) ÷ L₀)</td></tr>
+<tr><td data-l="Quantity">Target</td><td class="v" data-l="Value">3 slices, R_c 0.543 m</td><td class="f" data-l="How">the BIS model's candle radius; 100 g over π R_c² is 19.9 µm thick: (1/11.2 + 78/19.05 + 2/3.01 + 19/1.4) cm³ ÷ (π × (54.3 cm)²)</td></tr>
+<tr><td data-l="Quantity">Dock</td><td class="v" data-l="Value">0.6 m</td><td class="f" data-l="How">from 0.1 m above the pin to 0.5 m down the arm, enough to carry the pin lug; the 3.73 m of earlier versions was the BIS model’s burn-out length y₀ √((0.08A)² + 1), where its arms stop burning; these arms are permanent and fed with targets, so the dock only has to hold the pin</td></tr>
+</tbody>
+</table>
+</div>
+<p class="foot">Every particle's position is worked out from the time since its own Hammer, so scrubbing backwards never puts exhaust in front of the arms. Sources: <a href="https://pml.nist.gov/PhysRefData/XrayMassCoef/ElemTab/z92.html">NIST mass energy-absorption coefficients, uranium</a>; <a href="https://www-nds.iaea.org/IRDFFtest/SPA_Exp_Cf252.pdf">IAEA spectrum-averaged cross-sections in the Cf-252 field (U-238 fission, Mannhart 2008)</a>; <a href="https://www.iter.org/node/2308">ITER toroidal-field coils, 330 t each</a>; <a href="https://arxiv.org/pdf/2205.04441">ITER toroidal-field nuclear heating, 14–18 kW expected (arXiv 2205.04441)</a>; the lattice column: <a href="https://claude.ai/artifact/BdzV3qMqmCU9HYTqBNrXGj">PEARL-GATE Bird-Bone Arms: deployable lattice cut list and routing plan</a>; all the numbers: <a href="https://claude.ai/artifact/SKbHHuFgHQHR3m6qPhwmqD">PEARL-GATE Bird-Bone Arms: physics ledger</a>.</p>
+</div>
+</div>
+</section>
+<section class="band" style="padding-top:4px">
+<h2>The three coil options</h2>
+<p class="note" style="margin:0 0 10px">Switched with the Coil option buttons under the view. All three keep the target, the arms and 1 MJ a second of beam. The coil rows take the coils to keep their flux over the 3 µs turning, since nothing could feed or drain 1.41 TJ that fast.</p>
+<div class="scroll">
+<table class="stack opt">
+<thead><tr><th>Quantity</th><th>1 · 20 T, bigger bubble</th><th>2 · 10 g at 10 Hz</th><th>3 · Protected coils</th></tr></thead>
+<tbody>
+<tr><td data-l="Quantity">Field at the field boundary, B, in the lower-bound model</td><td data-l="Option 1">20 T</td><td data-l="Option 2">20 T</td><td data-l="Option 3">70 T</td></tr>
+<tr><td data-l="Quantity">Engagements and Hammers</td><td data-l="Option 1">100 g at 1 Hz; one 1 MJ Hammer a second</td><td data-l="Option 2">10 g at 10 Hz; ten 0.1 MJ Hammers a second</td><td data-l="Option 3">100 g at 1 Hz; one 1 MJ Hammer a second</td></tr>
+<tr><td data-l="Quantity">Forward plasma per Engagement, E = ½ E_p</td><td data-l="Option 1">1.414–1.428 TJ</td><td data-l="Option 2">141.4–142.8 GJ</td><td data-l="Option 3">1.414–1.428 TJ</td></tr>
+<tr><td data-l="Quantity">Field boundary where the forward plasma stops, (3μ₀E ÷ πB²)^⅓, holding V = 2μ₀E ÷ B²; a lower bound, since a real coil puts less than B there</td><td data-l="Option 1">16.19–16.24 m; 8,885–8,971 m³</td><td data-l="Option 2">7.51–7.54 m; 888–897 m³</td><td data-l="Option 3">7.02–7.05 m; 725–732 m³</td></tr>
+<tr><td data-l="Quantity">Nozzle coil, at 1.1 × the field boundary</td><td data-l="Option 1">a ring at 17.8 m</td><td data-l="Option 2">a ring at 8.3 m</td><td data-l="Option 3">a 0.6 m ribbon from 7.7 m, edge-on to the Locus; as drawn, the narrow ribbon crowds the current onto its edges, which see more than the field at the coils below</td></tr>
+<tr><td data-l="Quantity">Standing field the coils must hold before each Engagement. Over the 3 µs turning the coils keep their flux, so squeezing it into the shell between plasma and coils, V = (2/3)π(R_c³ − R³), multiplies its energy by C = (2/3)πR_c³ ÷ V; stopping E then needs W₀ = E ÷ (C − 1), at B₀ = B_c ÷ C</td><td data-l="Option 1">V = 2,941 m³, C = 4.02: 0.468–0.473 TJ at 10.0 T</td><td data-l="Option 2">V = 294 m³, C = 4.02: 46.8–47.3 GJ at 10.0 T</td><td data-l="Option 3">V = 240 m³, C = 4.02: 0.468–0.473 TJ at 34.9–35.1 T</td></tr>
+<tr><td data-l="Quantity">Field at the coils as the plasma stops: at least √(2μ₀E ÷ V); with the standing field, B_c = √(2μ₀(E + W₀) ÷ V), twice the boundary field</td><td data-l="Option 1">at least 34.8–34.9 T; 40.1–40.3 T</td><td data-l="Option 2">at least 34.8–34.9 T; 40.1–40.3 T, ten times a second</td><td data-l="Option 3">at least 122 T; 140–141 T</td></tr>
+<tr><td data-l="Quantity">Magnet structure for the standing field, at least ρW₀ ÷ σ (the virial theorem), with carbon fibre at 1,600 kg/m³ working at 2 GPa; real magnets weigh several times this, before conductor, cryogenics and shielding</td><td data-l="Option 1">374–378 t</td><td data-l="Option 2">37.4–37.8 t</td><td data-l="Option 3">374–378 t</td></tr>
+<tr><td data-l="Quantity">Magnetic pressure on the coils, B_c² ÷ 2μ₀</td><td data-l="Option 1">0.640–0.646 GPa</td><td data-l="Option 2">0.640–0.646 GPa, ten times a second</td><td data-l="Option 3">7.84–7.92 GPa</td></tr>
+<tr><td data-l="Quantity">Heating of the coil’s skin per Engagement, about B_c² ÷ μ₀ per m³ (the estimate used before). Copper rises by that ÷ (8,960 kg/m³ × 385 J/(kg·K)) and melts from room temperature at 5.5 GJ/m³ (8,960 kg/m³ × (0.41 + 0.21) MJ/kg); tungsten melts at 15.8 GJ/m³ (19,250 kg/m³ × (0.54 + 0.28) MJ/kg)</td><td data-l="Option 1">1.28–1.29 GJ/m³: copper rises 371–375 K</td><td data-l="Option 2">1.28–1.29 GJ/m³: copper rises 371–375 K, ten times a second</td><td data-l="Option 3">15.7–15.8 GJ/m³: copper melts, and it is close to what melts tungsten</td></tr>
+<tr><td data-l="Quantity">Neutral heat in carbon at the coils, (E_γ × 0.0279 + E_n × 0.0121) ÷ (2πr²), r in cm, whatever the coils’ orientation: per Engagement; per second</td><td data-l="Option 1">0.0075–0.0207 MJ/kg; 7.5–20.7 kW/kg</td><td data-l="Option 2">0.0035–0.0096 MJ/kg; 35–96 kW/kg</td><td data-l="Option 3">0.040–0.110 MJ/kg; 40–110 kW/kg</td></tr>
+<tr><td data-l="Quantity">Cut in that heat a superconducting magnet at the coils would need, q̇ ÷ 2 mW/kg (ITER’s eighteen 330 t toroidal-field coils take 14–18 kW, 2.4–3.0 mW/kg, so 2 mW/kg is on the safe side); for the neutrons, about 3.71 cm × log₂(5 × the cut) of water, the half-value layer and build-up of 4 MeV neutrons in water; the gammas need dense metal as well</td><td data-l="Option 1">3.7–10.4 million: 0.90–0.95 m</td><td data-l="Option 2">17–48 million: 0.98–1.03 m</td><td data-l="Option 3">20–55 million: 0.99–1.04 m</td></tr>
+<tr><td data-l="Quantity">X-rays per Engagement on a surface facing the Locus at the coils, f_X × E_p ÷ 4πr², f_X the share of E_p radiated as X-rays, not set here</td><td data-l="Option 1">f_X × 0.71–0.72 GJ/m²</td><td data-l="Option 2">f_X × 0.33 GJ/m², ten times a second</td><td data-l="Option 3">f_X × 3.77–3.81 GJ/m², taken only on the ribbons’ edges</td></tr>
+<tr><td data-l="Quantity">Thin film radiators start at the field boundary; the neutrals alone would allow √((E_γ × 0.0279 + E_n × 0.0121) ÷ (2π × 1 kJ/g)), a 500 K rise at 2 J/(g·K)</td><td data-l="Option 1">16.2 m (the neutrals alone: 1.5–2.6 m)</td><td data-l="Option 2">7.5 m (the neutrals alone: 0.49–0.81 m)</td><td data-l="Option 3">7.0 m (the neutrals alone: 1.5–2.6 m)</td></tr>
+<tr><td data-l="Quantity">Heat pulse at the start of the radiators, the same formula at the field boundary; it falls as (boundary ÷ r)² along them</td><td data-l="Option 1">0.009–0.025 MJ/kg</td><td data-l="Option 2">0.0042–0.0116 MJ/kg, ten times a second</td><td data-l="Option 3">0.05–0.13 MJ/kg</td></tr>
+<tr><td data-l="Quantity">Lattice consumed per Engagement, m_lat = 3 × boundary × λ: λ = 0.936 g/m for option 3’s column, sized in the cut list; options 1 and 2 are not sized and are shown at λ = 0.1–1 g/m</td><td data-l="Option 1">4.9–49 g</td><td data-l="Option 2">2.3–23 g</td><td data-l="Option 3">19.7 g</td></tr>
+<tr><td data-l="Quantity">Lattice vapour with full mixing, √(2E_p ÷ (m + m_lat))</td><td data-l="Option 1">2.06–2.46 %c</td><td data-l="Option 2">1.39–2.28 %c</td><td data-l="Option 3">2.29–2.30 %c</td></tr>
+<tr><td data-l="Quantity">Field turns the last drawn charged particle at</td><td data-l="Option 1"><span data-oc="tl:0"></span></td><td data-l="Option 2"><span data-oc="tl:1"></span></td><td data-l="Option 3"><span data-oc="tl:2"></span></td></tr>
+<tr><td data-l="Quantity">Exhaust stage on screen, (last turn − 2.25 µs) at 1 s = 1 µs</td><td data-l="Option 1"><span data-oc="lv:0"></span></td><td data-l="Option 2"><span data-oc="lv:1"></span></td><td data-l="Option 3"><span data-oc="lv:2"></span></td></tr>
+<tr><td data-l="Quantity">Convergence stage pace, (period − last turn) ÷ 3.6 s on screen</td><td data-l="Option 1">1 s = 0.28 s</td><td data-l="Option 2">1 s = 27.8 ms</td><td data-l="Option 3">1 s = 0.28 s</td></tr>
+<tr><td data-l="Quantity">Targets wait at, the larger of 12.4 m and 1.05 × the field boundary</td><td data-l="Option 1">17.0 m</td><td data-l="Option 2">12.4 m</td><td data-l="Option 3">12.4 m</td></tr>
+<tr><td data-l="Quantity">Next target: leaves the stack at the column’s peak speed, 2 × boundary ÷ (period − last turn), flies free and docks on the column tip at matched speed, 2 × boundary − wait from the Locus</td><td data-l="Option 1"><span data-oc="vl:0"></span>; docks at <span data-oc="dk:0"></span></td><td data-l="Option 2"><span data-oc="vl:1"></span>; docks at <span data-oc="dk:1"></span></td><td data-l="Option 3"><span data-oc="vl:2"></span>; docks at <span data-oc="dk:2"></span></td></tr>
+<tr><td data-l="Quantity">Push per Engagement J; thrust J × f</td><td data-l="Option 1">520–567 kN·s; 520–567 kN</td><td data-l="Option 2">52.0–56.7 kN·s; 520–567 kN</td><td data-l="Option 3">520–567 kN·s; 520–567 kN</td></tr>
+<tr><td data-l="Quantity">Mass flow, f × (m + m_lat)</td><td data-l="Option 1">100 g/s + 4.9–49 g/s of lattice</td><td data-l="Option 2">100 g/s + 23–225 g/s of lattice</td><td data-l="Option 3">100 g/s + 19.7 g/s of lattice</td></tr>
+<tr><td data-l="Quantity">Burnup per engaged mass (design input)</td><td data-l="Option 1">39 %</td><td data-l="Option 2">39 %, carried over unchanged; the burn at 0.1 MJ is not modelled</td><td data-l="Option 3">39 %</td></tr>
+<tr><td data-l="Quantity">v_e = thrust ÷ mass flow: J ÷ m for the targets; J ÷ (m + m_lat) counting the lattice, with no push gained from it</td><td data-l="Option 1">1.73–1.89 %c; 1.17–1.80 %c</td><td data-l="Option 2">1.73–1.89 %c; 0.53–1.54 %c</td><td data-l="Option 3">1.73–1.89 %c; 1.45–1.58 %c</td></tr>
+<tr><td data-l="Quantity">Generations</td><td data-l="Option 1">not modelled</td><td data-l="Option 2">not modelled</td><td data-l="Option 3">not modelled</td></tr>
+<tr><td data-l="Quantity">What it costs</td><td data-l="Option 1">The plasma reaches 16.2 m, so each Engagement consumes 2.3 times the lattice of option 3, and the stack starts at 17.0 m. The coils see about 40 T, but the standing field still needs a magnet of at least 374 t, since that is set by E</td><td data-l="Option 2">Ten 0.1 MJ Hammers a second; each Engagement consumes 2.3–23 g of lattice, about a quarter of its 10 g target to more than twice it. The coils see about 40 T ten times a second, and the magnet needs at least 37 t</td><td data-l="Option 3">About 140 T and 7.8 GPa at the coils each Engagement, with skin heating close to what melts tungsten, and a magnet of at least 374 t. Set edge-on, the ribbons are spared only the X-rays, and they crowd the current onto their edges</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="band" style="padding-top:4px">
+<h2>Option 3’s layout with smaller Engagements</h2>
+<p class="note" style="margin:0 0 10px">Worked out, not drawn: the animation shows the first column. Option 3’s layout is kept: the plasma stopped at 7.02 m by coils at 7.72 m (shell V = 240 m³, C = 4.02), the targets waiting at 12.4 m, and 1 MJ a second of beam.</p>
+<div class="scroll">
+<table class="stack opt">
+<thead><tr><th>Quantity</th><th>100 g at 1 Hz (option 3)</th><th>10 g at 10 Hz</th><th>1 g at 100 Hz</th></tr></thead>
+<tbody>
+<tr><td data-l="Quantity">Engagements and Hammers</td><td data-l="100 g at 1 Hz (option 3)">100 g at 1 Hz; one 1 MJ Hammer a second</td><td data-l="10 g at 10 Hz">10 g at 10 Hz; ten 0.1 MJ Hammers a second</td><td data-l="1 g at 100 Hz">1 g at 100 Hz; a hundred 10 kJ Hammers a second</td></tr>
+<tr><td data-l="Quantity">Forward plasma per Engagement, E = ½ E_p</td><td data-l="100 g at 1 Hz (option 3)">1.414–1.428 TJ</td><td data-l="10 g at 10 Hz">141.4–142.8 GJ</td><td data-l="1 g at 100 Hz">14.14–14.28 GJ</td></tr>
+<tr><td data-l="Quantity">Field at the field boundary that stops it at 7.02 m, B = √(3μ₀E ÷ πR³)</td><td data-l="100 g at 1 Hz (option 3)">70.0–70.3 T</td><td data-l="10 g at 10 Hz">22.1–22.2 T</td><td data-l="1 g at 100 Hz">7.00–7.03 T</td></tr>
+<tr><td data-l="Quantity">Field at the coils as the plasma stops, B_c = √(2μ₀(E + W₀) ÷ V); at least √(2μ₀E ÷ V)</td><td data-l="100 g at 1 Hz (option 3)">140–141 T; at least 122 T</td><td data-l="10 g at 10 Hz">44.4–44.6 T; at least 38.5–38.7 T</td><td data-l="1 g at 100 Hz">14.0–14.1 T; at least 12.2 T</td></tr>
+<tr><td data-l="Quantity">Standing field, W₀ = E ÷ (C − 1), at B₀ = B_c ÷ C</td><td data-l="100 g at 1 Hz (option 3)">0.468–0.473 TJ at 34.9–35.1 T</td><td data-l="10 g at 10 Hz">46.8–47.3 GJ at 11.0–11.1 T</td><td data-l="1 g at 100 Hz">4.68–4.73 GJ at 3.49–3.51 T</td></tr>
+<tr><td data-l="Quantity">Magnet structure, at least ρW₀ ÷ σ, carbon fibre at 1,600 kg/m³ working at 2 GPa</td><td data-l="100 g at 1 Hz (option 3)">374–378 t</td><td data-l="10 g at 10 Hz">37.4–37.8 t</td><td data-l="1 g at 100 Hz">3.74–3.78 t</td></tr>
+<tr><td data-l="Quantity">Magnetic pressure on the coils, B_c² ÷ 2μ₀</td><td data-l="100 g at 1 Hz (option 3)">7.84–7.92 GPa</td><td data-l="10 g at 10 Hz">0.784–0.792 GPa</td><td data-l="1 g at 100 Hz">78.4–79.2 MPa</td></tr>
+<tr><td data-l="Quantity">Skin heating per Engagement, about B_c² ÷ μ₀; copper rises by that ÷ 3.45 MJ/(m³·K)</td><td data-l="100 g at 1 Hz (option 3)">15.7–15.8 GJ/m³: copper melts, and it is close to the 15.8 GJ/m³ that melts tungsten</td><td data-l="10 g at 10 Hz">1.57–1.58 GJ/m³: copper rises 455–459 K</td><td data-l="1 g at 100 Hz">0.157–0.158 GJ/m³: copper rises 45–46 K</td></tr>
+<tr><td data-l="Quantity">Neutral heat in carbon at the coils: per Engagement; per second</td><td data-l="100 g at 1 Hz (option 3)">0.040–0.110 MJ/kg; 40–110 kW/kg</td><td data-l="10 g at 10 Hz">0.0040–0.0110 MJ/kg; 40–110 kW/kg</td><td data-l="1 g at 100 Hz">0.00040–0.00110 MJ/kg; 40–110 kW/kg</td></tr>
+<tr><td data-l="Quantity">Cut a superconducting magnet at the coils would need, q̇ ÷ 2 mW/kg; water for the neutrons, 3.71 cm × log₂(5 × the cut)</td><td data-l="100 g at 1 Hz (option 3)">20–55 million: 0.99–1.04 m</td><td data-l="10 g at 10 Hz">20–55 million: 0.99–1.04 m</td><td data-l="1 g at 100 Hz">20–55 million: 0.99–1.04 m</td></tr>
+<tr><td data-l="Quantity">X-rays per Engagement on a surface facing the Locus at the coils, f_X × E_p ÷ 4πr²; each second the same in all three</td><td data-l="100 g at 1 Hz (option 3)">f_X × 3.77–3.81 GJ/m²</td><td data-l="10 g at 10 Hz">f_X × 0.377–0.381 GJ/m²</td><td data-l="1 g at 100 Hz">f_X × 37.7–38.1 MJ/m²</td></tr>
+<tr><td data-l="Quantity">Carbon the plasma can at most sublimate per m² of strut facing the Locus at 7.02 m, E ÷ 2πR² ÷ 59.7 kJ/g</td><td data-l="100 g at 1 Hz (option 3)">76.4–77.2 kg/m²</td><td data-l="10 g at 10 Hz">7.64–7.72 kg/m²</td><td data-l="1 g at 100 Hz">0.764–0.772 kg/m²: a strut 0.55 mm thick at 1,400 kg/m³</td></tr>
+<tr><td data-l="Quantity">Lattice consumed if all of it inside 7.02 m goes each Engagement, m_lat = 3 × 7.02 m × λ: λ = 0.936 g/m for the 1 Hz column, sized in the cut list; the faster columns are not sized and are shown at λ = 0.1–1 g/m: per Engagement; per second, f × m_lat</td><td data-l="100 g at 1 Hz (option 3)">19.7 g; 19.7 g/s</td><td data-l="10 g at 10 Hz">2.1–21.1 g; 21–211 g/s</td><td data-l="1 g at 100 Hz">2.1–21.1 g; 211–2,107 g/s</td></tr>
+<tr><td data-l="Quantity">Mass flow, f × (m + m_lat)</td><td data-l="100 g at 1 Hz (option 3)">100 g/s + 19.7 g/s of lattice</td><td data-l="10 g at 10 Hz">100 g/s + 21–211 g/s of lattice</td><td data-l="1 g at 100 Hz">100 g/s + 0.21–2.11 kg/s of lattice</td></tr>
+<tr><td data-l="Quantity">Burnup per engaged mass (design input)</td><td data-l="100 g at 1 Hz (option 3)">39 %</td><td data-l="10 g at 10 Hz">39 %, carried over unchanged; the burn at 0.1 MJ is not modelled</td><td data-l="1 g at 100 Hz">39 %, carried over unchanged; the burn at 10 kJ is not modelled</td></tr>
+<tr><td data-l="Quantity">v_e = thrust ÷ mass flow: J ÷ m for the targets; J ÷ (m + m_lat) counting the lattice, with no push gained from it</td><td data-l="100 g at 1 Hz (option 3)">1.73–1.89 %c; 1.45–1.58 %c</td><td data-l="10 g at 10 Hz">1.73–1.89 %c; 0.56–1.56 %c</td><td data-l="1 g at 100 Hz">1.73–1.89 %c; 0.079–0.609 %c</td></tr>
+<tr><td data-l="Quantity">Generations</td><td data-l="100 g at 1 Hz (option 3)">not modelled</td><td data-l="10 g at 10 Hz">not modelled</td><td data-l="1 g at 100 Hz">not modelled</td></tr>
+<tr><td data-l="Quantity">Push per Engagement J; thrust J × f</td><td data-l="100 g at 1 Hz (option 3)">520–567 kN·s; 520–567 kN</td><td data-l="10 g at 10 Hz">52.0–56.7 kN·s; 520–567 kN</td><td data-l="1 g at 100 Hz">5.20–5.67 kN·s; 520–567 kN</td></tr>
+<tr><td data-l="Quantity">Next target from 12.4 m: leaves at the column’s peak speed, 2 × 7.02 m ÷ (period − 2.98 µs), and docks on its tip 2 × 7.02 m − 12.4 m = 1.62 m from the Locus</td><td data-l="100 g at 1 Hz (option 3)">14.0 m/s</td><td data-l="10 g at 10 Hz">140 m/s</td><td data-l="1 g at 100 Hz">1,405 m/s</td></tr>
+<tr><td data-l="Quantity">What it costs</td><td data-l="100 g at 1 Hz (option 3)">As option 3: about 140 T and 7.8 GPa at the coils each Engagement, and a magnet of at least 374 t</td><td data-l="10 g at 10 Hz">About 44 T and 0.78 GPa at the coils ten times a second, and a magnet of at least 37 t. The lattice inside 7.0 m goes ten times as often, 21–211 g/s, and the targets fly at up to 140 m/s. The neutral heat per second, and the metre of shielding, are as in option 3</td><td data-l="1 g at 100 Hz">About 14 T and 78 MPa at the coils, and a magnet of at least 3.7 t. But the lattice inside 7.0 m goes a hundred times as often, 0.21–2.1 kg/s, two to twenty-one times the targets’ 100 g/s, if a 1 g Engagement consumes all of it; struts thicker than 0.55 mm would lose only that much each time at 7.0 m. The targets fly at up to 1.40 km/s. The neutral heat per second, and the metre of shielding, are as in option 3</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const fail=m=>{$('load').style.display='grid';$('load').textContent=m;};
+if(!window.THREE){fail('The 3D library did not load. Reload the page to try again.');}
+else try{
+const T=THREE,clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),sm=x=>{x=clamp(x,0,1);return x*x*(3-2*x);};
+/* ---- geometry of the BIS target-burn model ---- */
+const A=7.3,RC=0.543,SQ3=Math.sqrt(3);
+const Y0=20/(Math.sqrt(A*A+1)-Math.sqrt((0.08*A)**2+1));
+const L0=Y0*Math.sqrt(A*A+1),LMIN=Y0*Math.sqrt((0.08*A)**2+1),D=0.1867*Y0;
+const phi=l=>2*Math.atan(SQ3*Math.sqrt(Math.max(0,l*l-Y0*Y0))/l),half=l=>0.5*phi(Math.max(l,LMIN));
+const eqA=(th,l)=>{const h=half(l),c=Math.cos(th),s=Math.sin(th);return Y0-D*c-s*l+RC*c*Math.cos(h)-(RC/SQ3)*Math.sin(h);};
+let lo=-1.5,hi=1.5,flo=eqA(lo,L0);
+for(let i=0;i<70;i++){const m=(lo+hi)/2,fm=eqA(m,L0);if(flo*fm<=0)hi=m;else{lo=m;flo=fm;}}
+const TH=(lo+hi)/2,YPIN=L0*Math.cos(TH)-D*Math.sin(TH);
+const RDISC=1.03*Math.max(Y0+0.27,Y0-D+RC),TDISC=Math.max(0.03*RDISC,0.06),XDISC=0.32;
+/* ---- heat radii (upper ends) and speeds ---- */
+const NF=39/238.0508,GJ=96.485e9,PM=NF*GJ,EG=0.5*0.98*PM,EN=0.5*2.06*PM;   // PM: joules per MeV per fission
+const rad=(kg,kn,H)=>Math.sqrt((EG*kg+EN*kn)/(2*Math.PI*H))/100;
+const R_SUB=rad(0.0279,0.0121,59.7e3),R_U=rad(0.0424,0.0692,150);
+const eC=s=>(EG*0.0279+EN*0.0121)/(2*Math.PI*(s*100)**2)*1000;          // J/kg in carbon at s metres
+const C0=299792458,MT=0.1,EP0=(168+13.948-3.04)*PM,EP1=(168+13.948-1.30)*PM;            // plasma energy per Engagement, J
+const VFR=Math.sqrt(2*168*PM/0.039),VN=C0*Math.sqrt(1-(939.565/941.565)**2),VRMS=Math.sqrt(2*EP0/MT),ARC=0.8;
+const MU0=4e-7*Math.PI,RFB0=Math.cbrt(3*MU0*(EP0/2)/(Math.PI*70*70));   // 7.02 m: the 70 T boundary of a 100 g Engagement, the reference for the glow
+/* ---- the three coil options: field at the boundary, Engagement rate and mass, coil form ---- */
+const OPTS=[{key:1,B:20,f:1,mE:1,rib:false},{key:2,B:20,f:10,mE:.1,rib:false},{key:3,B:70,f:1,mE:1,rib:true}];
+OPTS.forEach((o,i)=>{o.idx=i;o.R_FB=Math.cbrt(3*MU0*(o.mE*EP0/2)/(Math.PI*o.B*o.B));o.R_CO=1.1*o.R_FB;o.R_SUB=R_SUB*Math.sqrt(o.mE);o.R_W=Math.max(R_U,1.05*o.R_FB);o.LQ0=L0-o.R_W;o.LMOUTH=L0-o.R_FB;o.PER=1/o.f;o.NB=Math.round(o.R_FB/.8);o.DB=o.R_FB/o.NB;});
+let O=OPTS[2],R_FB=O.R_FB;
+const KC=(1+Math.cos(40*Math.PI/180))/2,J0=MT*VRMS*(.25+.5*KC),J1=MT*Math.sqrt(2*EP1/MT)*.75; // ship's push per Engagement, N s
+const VL0=.010*C0,VL1=.023*C0,t0L=(s,rs)=>s<rs?s/VN:s/VFR,duL=(s,rs)=>Math.max(2e-7,s/VRMS-t0L(s,rs));
+const F1=x=>x.toFixed(1),RU=F1(R_U),VE=(J0/MT/C0*100).toFixed(2)+'–'+(J1/MT/C0*100).toFixed(2)+' %c';
+let FB,SB,UB,JS,JE,HMJ,VS,DK,BEAM='h';   // BEAM: the Hammer's particles, p (GeV protons) or h (heavy ions)
+/* ---- timeline: stages at steady paces ---- */
+const ST={init:2.4,burn:4.5,conv:3.6},HAM=1,REB=ST.conv,NE=7,PB=0.5e-6,PL=1e-6,TB=ST.burn*PB,PITCH=0.033,LDK=.5;   // PITCH: the drawn target thickness, so stacked targets touch; LDK: where the 0.6 m dock ends
+let LV=2.3,CYC=ST.burn+LV+ST.conv,TOT=ST.init+NE*CYC+1,TL=TB+LV*PL,PER=1,PCV=(PER-TL)/ST.conv,LQ0=O.LQ0,LMOUTH=O.LMOUTH;   // LV: the exhaust stage on screen, set per option so the rebuild starts as the last charged particle is turned
+const shipT=c=>c.k==='init'?G*PCV:c.k==='end'?ST.init*PCV+NE*PER+Math.max(0,G-ST.init-NE*CYC)*PCV:ST.init*PCV+c.e*PER+c.t;   // ship time for the timer: the first convergence and the final hold run at the convergences' pace
+function stateAt(g){
+ if(g<ST.init)return{k:'init',e:0,f:g/ST.init,hf:(g-ST.init+HAM)/HAM};
+ const x=g-ST.init,e=Math.floor(x/CYC);if(e>=NE)return{k:'end',e:NE-1,t:1};
+ let u=x-e*CYC;
+ if(u<ST.burn)return{k:'burn',e,t:u*PB,p:PB};u-=ST.burn;
+ if(u<LV)return{k:'leave',e,t:TB+u*PL,p:PL};u-=LV;
+ return{k:'conv',e,t:TL+u*PCV,p:PCV,cu:u,hf:e<NE-1?(u-ST.conv+HAM)/HAM:-1};
+}
+const colG=(tau,t1)=>tau<=t1?tau*tau/t1:1-(1-tau)*(1-tau)/(1-t1);   // share of the column's advance: from rest to its peak speed 2D ÷ P by the docking at tau1 = (W − D) ÷ D, then braked to rest
+const sliceS=(tau,D,W,t1)=>tau<=t1?W-2*D*tau:D*(1-tau)*(1-tau)/(1-t1);   // the next slice: free flight at the peak speed from the stack front, then on the column tip
+
+/* ---- renderer, scene, camera ---- */
+const cv=$('view'),stage=$('stage');
+const R=new T.WebGLRenderer({canvas:cv,antialias:true,alpha:true});R.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
+const S=new T.Scene(),C=new T.PerspectiveCamera(38,1,0.02,500);
+S.add(new T.AmbientLight(0xffffff,0.5));
+const sun=new T.DirectionalLight(0xffffff,0.95);sun.position.set(18,30,22);S.add(sun);
+const rim=new T.DirectionalLight(0x8fb4ff,0.4);rim.position.set(-20,-12,-16);S.add(rim);
+const GR={walls:[],heat:[]},OCC=[];
+const add=(o,g)=>{S.add(o);if(g)GR[g].push(o);return o;};
+
+/* ---- materials and builders ---- */
+const MAT={ud3:new T.MeshStandardMaterial({color:0xb5485d,roughness:.5,metalness:.2,emissive:0x3a0d16}),u238:new T.MeshStandardMaterial({color:0x5a606a,roughness:.35,metalness:.75}),
+ beo:new T.MeshStandardMaterial({color:0x6d8ea0,roughness:.5,metalness:.1}),cnt:new T.MeshStandardMaterial({color:0x1d1d21,roughness:.35,metalness:.5,emissive:0x1a1204})};
+const LAY=[['ud3',.004],['u238',.011],['beo',.004],['cnt',.014]],TSL=LAY.reduce((s,x)=>s+x[1],0);
+const ORG=new T.Color(0xff7a2a),YEL=new T.Color(0xffe2a8);
+const wallMat=()=>new T.MeshStandardMaterial({color:0x3a2a22,emissive:0xff7a2a,emissiveIntensity:.42,metalness:.2,roughness:.55,transparent:true,opacity:.34,side:T.DoubleSide,depthWrite:false});
+const mPile=new T.MeshStandardMaterial({color:0x2b2a33,metalness:.4,roughness:.5,emissive:0x1a1204}),mDock=new T.MeshStandardMaterial({color:0x3b4049,metalness:.55,roughness:.45}),mPort=new T.MeshStandardMaterial({color:0x7d8796,metalness:.6,roughness:.35}),mPin=new T.MeshStandardMaterial({color:0xc9ced6,metalness:.8,roughness:.25});
+const P=(l,r,a)=>new T.Vector3(l,-D+r*Math.cos(a),r*Math.sin(a));
+function sweep(l0,l1,n,rr,mat,dx){
+ const K=18,pos=[],idx=[];dx=dx||0;
+ for(let i=0;i<=n;i++){const l=l0+(l1-l0)*i/n,h=half(l),ring=[P(l,0,0)];for(let j=0;j<K-1;j++)ring.push(P(l,rr,-h+2*h*j/(K-2)));ring.forEach(v=>pos.push(v.x-dx,v.y,v.z));}
+ for(let i=0;i<n;i++)for(let j=0;j<K;j++){const a=i*K+j,b=i*K+(j+1)%K,c=(i+1)*K+(j+1)%K,d=(i+1)*K+j;idx.push(a,b,c,a,c,d);}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();return new T.Mesh(g,mat);
+}
+const TOLOC=new T.Matrix4().set(0,0,1,0, 1,0,0,-D, 0,1,0,0, 0,0,0,1);
+function slab(l,r,t,mat){const h=half(l),sh=new T.Shape();sh.moveTo(0,0);sh.lineTo(r*Math.cos(-h),r*Math.sin(-h));sh.absarc(0,0,r,-h,h,false);sh.lineTo(0,0);
+ const g=new T.ExtrudeGeometry(sh,{depth:t,bevelEnabled:false,curveSegments:28});g.applyMatrix4(TOLOC);g.translate(l-t,0,0);return new T.Mesh(g,mat);}
+const mSeam=new T.LineBasicMaterial({color:0x12070a});
+function layered(l,r,grp){let x=l;LAY.forEach(([k,t])=>{const m=slab(x,r,t,MAT[k]);grp.add(m);OCC.push(m);x-=t;});
+ const h=half(l),p=[P(l+.0006,0,0)];for(let j=0;j<=40;j++)p.push(P(l+.0006,r,-h+2*h*j/40));p.push(P(l+.0006,0,0));grp.add(new T.Line(new T.BufferGeometry().setFromPoints(p),mSeam));}
+const cyl=new T.CylinderGeometry(1,1,1,6,1,true),SR=.018,UP=new T.Vector3(0,1,0);
+
+/* ---- the three arms ---- */
+const arms=[],tm=new T.Matrix4(),tq=new T.Quaternion(),tv=new T.Vector3(),ts=new T.Vector3(),tc=new T.Color();
+const HBASE=new T.Color(0xffcf9e),HHOT=new T.Color(0xfff4dc),HDARK=new T.Color(0x5a1a08);
+[90,210,330].forEach(deg=>{
+ const a=deg*Math.PI/180,X=new T.Vector3(0,-1,0),Yv=new T.Vector3(Math.cos(a),0,Math.sin(a)),Z=new T.Vector3().crossVectors(X,Yv);
+ const par=new T.Group();par.matrixAutoUpdate=false;par.matrix.makeBasis(X,Yv,Z).setPosition(Y0*Math.cos(a),YPIN,Y0*Math.sin(a));S.add(par);
+ const kid=new T.Group();par.add(kid);
+ const dock=sweep(-.1,LDK,4,RC,mDock);kid.add(dock);OCC.push(dock);   // a 0.6 m dock: enough to hold the pin
+ const pile=sweep(LDK,LDK+.14,2,RC*1.012,mPile);kid.add(pile);OCC.push(pile);   // the lattice pile and base station against the coupling disc, where new stages open out
+ const lug=new T.Mesh(new T.BoxGeometry(.34,.24,.46),mDock);lug.position.set(.07,-.07,0);kid.add(lug);OCC.push(lug);   // ties the dock to the pin and swings with the arm about it
+ const pin=new T.Mesh(new T.CylinderGeometry(.09,.09,.86,16),mPin);pin.rotation.x=Math.PI/2;par.add(pin);
+ const hsg=new T.Mesh(new T.CylinderGeometry(.24,.24,XDISC-.12,24),mPort);hsg.rotation.z=Math.PI/2;hsg.position.x=-(XDISC+.12)/2;par.add(hsg);OCC.push(hsg);   // spring-loaded docking port under the disc
+ [-.3,.3].forEach(z=>{const p=new T.Mesh(new T.BoxGeometry(.36,.26,.07),mPort);p.position.set(-.06,0,z);par.add(p);OCC.push(p);});   // clevis plates holding the pin
+ const L=[];for(let l=L0-TSL;l>LDK+.15;l-=.8)L.unshift(l);
+ const nd=l=>{const h=half(l)*.985,r=RC*.985;return{A:P(l,0,0),Cm:P(l,r,-h),Cp:P(l,r,h),M:P(l,r,0)};};
+ const all=[];const put=(p,q)=>all.push({p,q,s:L0-(p.x+q.x)/2});
+ L.forEach((l,i)=>{const n=nd(l);put(n.A,n.Cm);put(n.A,n.Cp);put(n.Cm,n.M);put(n.M,n.Cp);put(n.A,n.M);
+  if(i<L.length-1){const m=nd(L[i+1]);put(n.A,m.A);put(n.Cm,m.Cm);put(n.Cp,m.Cp);put(n.M,m.M);
+   if(i%2){put(n.Cm,m.A);put(n.M,m.Cp);put(n.A,m.M);}else{put(n.A,m.Cm);put(n.Cp,m.M);put(n.M,m.A);}}});
+ const opt=OPTS.map(o=>{const og=new T.Group();kid.add(og);   // each coil option's radiators, stack and lattice
+  const segs=[];for(let i=0;i<6;i++){const l0=o.LQ0+(o.LMOUTH-o.LQ0)*i/6,l1=o.LQ0+(o.LMOUTH-o.LQ0)*(i+1)/6,m=wallMat(),w=sweep(l0,l1,10,RC,m);og.add(w);GR.walls.push(w);segs.push({m,s:L0-(l0+l1)/2});}
+  for(let i=0;i<3;i++){const l0=LDK+(o.LQ0-LDK)*i/3,l1=LDK+(o.LQ0-LDK)*(i+1)/3,m=wallMat(),w=sweep(l0,l1,10,RC,m);og.add(w);GR.walls.push(w);segs.push({m,s:L0-(l0+l1)/2});}   // thin film radiators over the stack
+  const stk=sweep(LDK+.02,o.LQ0-PITCH*NE,6,RC*.97,MAT.u238);og.add(stk);OCC.push(stk);   // the rest of the stack, out to the dock
+  const hot=all.filter(x=>x.s<o.R_FB).map(x=>({p:x.p,q:x.q,s:x.s}));   // 0.8 m bays inside the boundary: where the lattice vapour starts
+  hot.forEach(h=>{h.t0=t0L(h.s,o.R_SUB);h.du=duL(h.s,o.R_SUB);});
+  const mCool=new T.MeshStandardMaterial({color:0xffffff,roughness:.6,metalness:.05,emissive:0xff6a1f,emissiveIntensity:0});
+  const NMAX=13*(Math.ceil((L0-LDK)/o.DB)+3),ic=new T.InstancedMesh(cyl,mCool,NMAX),ih=new T.InstancedMesh(cyl,new T.MeshStandardMaterial({color:0xffffff,roughness:.5,emissive:0xff5a14,emissiveIntensity:.35}),NMAX);
+  [ic,ih].forEach(m=>{m.frustumCulled=false;m.setColorAt(0,tc.copy(HBASE));m.count=0;og.add(m);});   // the column is drawn each frame where it stands
+  og.visible=false;return {og,segs,stk,ic,mCool,ih,hot};});
+ const els=[];
+ for(let j=0;j<=NE;j++){const g=new T.Group();layered(L0,RC,g);
+  const bg=new T.Group(),bm=wallMat();bm.emissiveIntensity=.3;bg.add(sweep(L0-PITCH,L0-.003,8,RC*1.006,bm,L0));bg.position.x=L0;g.add(bg);GR.walls.push(bg);
+  kid.add(g);els.push({g,bg,bm});}
+ const mk=v=>{const o=new T.Object3D();o.position.copy(v);kid.add(o);return o;};
+ arms.push({par,kid,opt,els,mark:{wall:mk(P((LQ0+LMOUTH)/2,RC,0)),lat:mk(P(15.2,.25,.1)),pile:mk(P(LDK+.07,RC*1.02,0)),har:mk(P(L0-3.2,RC*.55,0)),q:mk(P(LQ0-2.4,RC*.95,0)),port:(()=>{const o=new T.Object3D();o.position.set(-.22,.26,0);par.add(o);return o;})()}});
+});
+
+/* ---- coupling disc, mast, coil, heat radii ---- */
+const ds=new T.Shape();ds.absarc(0,0,RDISC,0,Math.PI*2,false);const eye=new T.Path();eye.absarc(0,0,.15,0,Math.PI*2,true);ds.holes.push(eye);
+const dg=new T.ExtrudeGeometry(ds,{depth:TDISC,bevelEnabled:false,curveSegments:72});dg.rotateX(-Math.PI/2);
+const disc=add(new T.Mesh(dg,new T.MeshStandardMaterial({color:0x6c7a8e,metalness:.55,roughness:.42})));disc.position.y=YPIN+XDISC;
+const mast=add(new T.Mesh(new T.CylinderGeometry(.3,.3,12.19,28),new T.MeshStandardMaterial({color:0x8b97a9,metalness:.5,roughness:.4})));mast.position.y=YPIN+XDISC+TDISC+6.095;
+/* field boundary and magnetic nozzle coils: built for each coil option once the arms are flush (buildOpt) */
+const mFB=new T.MeshBasicMaterial({color:0x9fb4ff,transparent:true,opacity:.035,side:T.DoubleSide,depthWrite:false});
+const CEL=[0,30,60].map(d=>d*Math.PI/180),cpt=(el,a,R)=>new T.Vector3(R*Math.cos(el)*Math.cos(a),R*Math.sin(el),R*Math.cos(el)*Math.sin(a));
+const mCoil=new T.MeshStandardMaterial({color:0xd4a24e,metalness:.75,roughness:.35,emissive:0xffb347,emissiveIntensity:.1}),mRib=mCoil.clone(),mStrut=new T.MeshStandardMaterial({color:0x9aa3ae,metalness:.6,roughness:.4});mRib.side=T.DoubleSide;
+const ROD=new T.CylinderGeometry(1,1,1,10),rodSet=(m,p,q,r)=>{tv.subVectors(q,p);const len=tv.length();m.quaternion.setFromUnitVectors(UP,tv.normalize());m.position.addVectors(p,q).multiplyScalar(.5);m.scale.set(r,len,r);};
+const segMin=(p,q)=>{const d=q.clone().sub(p),u=clamp(-p.dot(d)/d.lengthSq(),0,1);return p.clone().addScaledVector(d,u).length();};   // a strut's nearest approach to the Locus
+OCC.push(disc,mast);
+/* beam source: the mast is a linear accelerator when shown; when it is hidden, a synchrotron attached to the disc, drawn schematically */
+const YF=YPIN+XDISC+TDISC,RSY=RDISC*.72,synG=new T.Group();S.add(synG);
+const mSy=new T.MeshStandardMaterial({color:0x8b97a9,metalness:.6,roughness:.35}),mMg=new T.MeshStandardMaterial({color:0x3a78c2,metalness:.35,roughness:.45});
+{const r=new T.Mesh(new T.TorusGeometry(RSY,.09,10,120),mSy);r.rotation.x=Math.PI/2;r.position.y=YF+.3;synG.add(r);OCC.push(r);
+ for(let i=0;i<16;i++){const a=i/16*Math.PI*2,b=new T.Mesh(new T.BoxGeometry(.5,.34,.34),mMg);b.position.set(RSY*Math.cos(a),YF+.3,RSY*Math.sin(a));b.rotation.y=-a-Math.PI/2;synG.add(b);}
+ const x=new T.Mesh(new T.CylinderGeometry(.05,.05,RSY,8),mSy);x.rotation.z=Math.PI/2;x.position.set(RSY/2,YF+.3,0);synG.add(x);
+ const k=new T.Mesh(new T.CylinderGeometry(.05,.05,.3,8),mSy);k.position.set(0,YF+.15,0);synG.add(k);}
+mast.visible=false;
+/* the lattice pile: a magazine of folded stages on the disc beside each dock; it empties by one wafer for each drawn bay the column advances */
+const YA=YPIN+XDISC,PH=1.6,YTOP=YA-.1,PILE=[],mWaf=new T.MeshStandardMaterial({color:0xd9ccb0,roughness:.6,metalness:.05}),mTube=new T.MeshStandardMaterial({color:0xbcd0ff,transparent:true,opacity:.16,side:T.DoubleSide,depthWrite:false}),WAF=new T.CylinderGeometry(.16,.16,1,6);
+[90,210,330].forEach(deg=>{const a=deg*Math.PI/180,am=a+.5,rm=2.95,g=new T.Group();g.position.set(rm*Math.cos(am),0,rm*Math.sin(am));S.add(g);
+ const tube=new T.Mesh(new T.CylinderGeometry(.2,.2,PH+.15,24,1,true),mTube);tube.position.y=YA-(PH+.15)/2;g.add(tube);
+ const cap=new T.Mesh(new T.CylinderGeometry(.24,.24,.05,24),mPile);cap.position.y=YA-.025;g.add(cap);OCC.push(cap);
+ const rim=new T.Mesh(new T.TorusGeometry(.2,.012,6,32),mPort);rim.rotation.x=Math.PI/2;rim.position.y=YA-PH-.15;g.add(rim);
+ const w=new T.InstancedMesh(WAF,mWaf,8*20+1);w.count=0;w.frustumCulled=false;g.add(w);
+ const f=new T.Mesh(new T.CylinderGeometry(.19,.19,.03,24),mPort);g.add(f);   // the follower that keeps the stack against the outlet
+ const p0=new T.Vector3(rm*Math.cos(am),YA-.06,rm*Math.sin(am)),p1=new T.Vector3(Y0*Math.cos(a),YA-.06,Y0*Math.sin(a)),ch=new T.Mesh(new T.BoxGeometry(1,.08,.12),mPile);   // chute to the docking port
+ ch.position.addVectors(p0,p1).multiplyScalar(.5);ch.scale.x=p0.distanceTo(p1);ch.rotation.y=-Math.atan2(p1.z-p0.z,p1.x-p0.x);S.add(ch);OCC.push(ch);
+ const mark=new T.Object3D();mark.position.set((rm+.22)*Math.cos(am),YA-PH*.5,(rm+.22)*Math.sin(am));S.add(mark);PILE.push({g,w,f,mark});});
+function shell(r,col,op,grp){const m=new T.Mesh(new T.SphereGeometry(r,56,20,0,Math.PI*2,0,Math.PI/2),new T.MeshBasicMaterial({color:col,transparent:true,opacity:op,side:T.DoubleSide,depthWrite:false}));
+ const pts=[];for(let i=0;i<=120;i++){const t=i/120*Math.PI*2;pts.push(new T.Vector3(r*Math.cos(t),0,r*Math.sin(t)));}
+ const ln=new T.Line(new T.BufferGeometry().setFromPoints(pts),new T.LineBasicMaterial({color:col,transparent:true,opacity:.85}));
+ grp.add(m,ln);GR.heat.push(m,ln);m.visible=ln.visible=false;return {parts:[m,ln],r};}
+const beam=add(new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(0,YPIN+XDISC,0),new T.Vector3(0,.04,0)]),new T.LineDashedMaterial({color:0x7fd4ff,dashSize:.6,gapSize:.35,transparent:true,opacity:.45})));beam.computeLineDistances();
+const exh=add(new T.ArrowHelper(new T.Vector3(0,-1,0),new T.Vector3(0,-.25,0),9,0x9fb4ff,1.4,.8));
+
+/* ---- burn effects: flash, Hammer, neutral shells, particles ---- */
+const flash=add(new T.Mesh(new T.SphereGeometry(1,32,16),new T.MeshBasicMaterial({color:0xfff3d6,opacity:0,transparent:true,depthWrite:false})));
+const ham=add(new T.Mesh(new T.SphereGeometry(.16,16,10),new T.MeshBasicMaterial({color:0xbfeaff})));
+const shG=add(new T.Mesh(new T.SphereGeometry(1,48,24),new T.MeshBasicMaterial({color:0xd9f2ff,transparent:true,opacity:0,side:T.DoubleSide,depthWrite:false})));
+const shN=add(new T.Mesh(new T.SphereGeometry(1,48,24),new T.MeshBasicMaterial({color:0x6fa8ff,transparent:true,opacity:0,side:T.DoubleSide,depthWrite:false})));
+let seed=11;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+const ADD={transparent:true,depthWrite:false,blending:T.CustomBlending,blendEquation:T.AddEquation,blendSrc:T.SrcAlphaFactor,blendDst:T.OneFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor};
+const runit=()=>{const z=2*rnd()-1,f=2*Math.PI*rnd(),r=Math.sqrt(1-z*z);return new T.Vector3(r*Math.cos(f),z,r*Math.sin(f));};
+function mkPart(n,grp){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(new Float32Array(n*6),3));g.setAttribute('color',new T.Float32BufferAttribute(new Float32Array(n*6),3));
+ const L=new T.LineSegments(g,new T.LineBasicMaterial(Object.assign({vertexColors:true},ADD)));grp.add(L);return L;}
+function prep(p,RF){p.out=new T.Vector3(p.u.x*.45,-1,p.u.z*.45).normalize();
+ if(p.u.y>0){const b=p.o.dot(p.u),c=p.o.lengthSq()-RF*RF;p.tt=(-b+Math.sqrt(Math.max(0,b*b-c)))/p.v;
+  p.om=Math.acos(clamp(p.u.dot(p.out),-1,1));p.bn=p.out.clone().addScaledVector(p.u,-p.out.dot(p.u)).normalize();p.dl=ARC*p.om/p.v;}else p.tt=Infinity;return p;}
+function pos(p,tau,o){
+ if(tau<=0)return o.copy(p.o);
+ if(tau<p.tt)return o.copy(p.o).addScaledVector(p.u,p.v*tau);
+ const pt=tv.copy(p.o).addScaledVector(p.u,p.v*p.tt),s=Math.min(1,(tau-p.tt)/p.dl),a=p.om*s;
+ o.copy(pt).addScaledVector(p.u,ARC*Math.sin(a)).addScaledVector(p.bn,ARC*(1-Math.cos(a)));
+ if(tau>p.tt+p.dl)o.addScaledVector(p.out,p.v*(tau-p.tt-p.dl));return o;}
+const CHB=[];for(let i=0;i<620;i++){const r=Math.sqrt(rnd())*.5,f=rnd()*Math.PI*2;
+ CHB.push({o:new T.Vector3(r*Math.cos(f),0,r*Math.sin(f)),u:runit(),v:VFR*(.75+.5*rnd()),te:rnd()*2e-8});}
+const CA=new T.Color(0xffbf5a),CF=new T.Color(0x9fb4ff),CV=new T.Color(0x9ff5c8);
+
+/* ---- labels ---- */
+const LBL=[];let showLabels=true,narrow=null;
+const at=(x,y,z)=>{const o=new T.Object3D();o.position.set(x,y,z);S.add(o);return o;};
+function label(obj,long,short,cls,vis){const el=document.createElement('div');el.className='lb '+(cls||'');el.dataset.l=long;el.dataset.s=short;el.textContent=long;$('labels').appendChild(el);const L={obj,el,vis};LBL.push(L);return L;}
+const wallsOn=()=>GR.walls[0].visible,heatOn=()=>GR.heat[0].visible;
+let CUR=null;
+label(at(.85,.04,0),'Locus: three equal slices, one spallation target','Locus','r');
+label(arms[0].mark.wall,'Thin film radiators: outside the field boundary','TF radiators','h',wallsOn);
+label(arms[2].mark.lat,'Inner lattice: carries all the stress','Inner lattice','b');
+label(PILE[2].mark,'Lattice pile on the coupling disc: folded stages, emptying as the column advances','Lattice pile','b');
+label(arms[2].mark.pile,'Base station: stages from the pile unfold here and push the column in','Base station','b');
+const harOn=()=>{const c=CUR;if(!c)return true;if(c.k==='leave')return false;if(c.k==='burn')return c.t<5e-7;if(c.k==='conv')return R_FB*(1-colG(clamp((c.t-TL)/(PER-TL),0,1),(O.R_W-R_FB)/R_FB))<=3.2;return true;};
+const lHar=label(arms[1].mark.har,'','Lattice, consumed','h',harOn);
+const lQ=label(arms[0].mark.q,'','Target stack','r');
+const aCO=at(0,0,0),lCO=label(aCO,'','Nozzle coils','g');
+label(arms[0].mark.port,'Docking port under the coupling shadow disc','Docking port','');
+const aFB=at(0,0,0),lFB=label(aFB,'','','v');
+label(at(RDISC,YPIN+XDISC+TDISC/2,0),'Coupling shadow disc','Coupling disc','');
+const lMa=label(at(.35,YF+3.5,0),'','','',()=>mast.visible);
+const lSy=label(at(RSY*Math.cos(.7),YF+.55,RSY*Math.sin(.7)),'','','',()=>synG.visible);
+label(at(0,-7,0),'Exhaust aft: v_e = J ÷ m = '+VE,'Exhaust aft','c',()=>exh.visible);
+const aS=at(0,0,0),aU=at(0,0,0),lS=label(aS,'','','h',()=>O.hS.parts[0].visible),lU=label(aU,'','','r',()=>O.hU.parts[0].visible);
+const v=new T.Vector3(),wp=new T.Vector3(),dir=new T.Vector3(),ray=new T.Raycaster();
+function placeLabels(w,h){
+ const nw=w<620;if(nw!==narrow){narrow=nw;LBL.forEach(L=>{L.el.textContent=nw?L.el.dataset.s:L.el.dataset.l;L.el.style.display='block';L.w=L.el.offsetWidth+12;});}
+ const boxes=[];
+ for(const L of LBL){let show=showLabels&&(!L.vis||L.vis());
+  if(show){L.obj.getWorldPosition(wp);v.copy(wp).project(C);show=v.z<1&&Math.abs(v.x)<1&&Math.abs(v.y)<1;}
+  if(show){const d=wp.distanceTo(C.position);dir.copy(wp).sub(C.position).normalize();ray.set(C.position,dir);ray.far=Math.max(0,d-.06);
+   if(ray.intersectObjects(OCC,false).some(i=>{let o=i.object;while(o){if(!o.visible)return false;o=o.parent;}return true;}))show=false;}
+  const x=(v.x+1)/2*w,y=(1-v.y)/2*h;let a=x+9,f=false;
+  if(show){if(a+L.w>w-4){f=true;a=x-9-L.w;}const b=[a,y-11,a+L.w,y+11];if(a<2||b[1]<2||b[3]>h-2||boxes.some(o=>b[0]<o[2]&&b[2]>o[0]&&b[1]<o[3]&&b[3]>o[1]))show=false;else boxes.push(b);}
+  L.el.style.display=show?'block':'none';if(show){L.el.classList.toggle('f',f);L.el.style.left=x.toFixed(1)+'px';L.el.style.top=y.toFixed(1)+'px';}}
+}
+
+/* ---- each coil option's boundary, coils, struts, heat radii and particles: built once the arms are flush ---- */
+arms.forEach(Ar=>Ar.kid.rotation.z=-TH);S.updateMatrixWorld(true);
+function buildOpt(o,i){const G=o.G=new T.Group();S.add(G);
+ G.add(new T.Mesh(new T.SphereGeometry(o.R_FB,64,24,0,Math.PI*2,0,Math.PI/2),mFB));
+ const RWD=.6,RA=o.rib?o.R_CO+RWD/2:o.R_CO;   // ribbons 0.6 m wide lie along the rays from the Locus; struts meet them along their middle
+ [CEL[2]].forEach(el=>{let m;   // one coil, the top one
+  if(o.rib)m=new T.Mesh(new T.LatheGeometry([new T.Vector2(o.R_CO*Math.cos(el),o.R_CO*Math.sin(el)),new T.Vector2((o.R_CO+RWD)*Math.cos(el),(o.R_CO+RWD)*Math.sin(el))],180),mRib);
+  else{m=new T.Mesh(new T.TorusGeometry(o.R_CO*Math.cos(el),Math.max(.12,.012*o.R_CO),12,180),mCoil);m.rotation.x=Math.PI/2;m.position.y=o.R_CO*Math.sin(el);}
+  G.add(m);OCC.push(m);});
+ o.struts=arms.map((Ar,ai)=>{const a=[90,210,330][ai]*Math.PI/180;return [[1.2,2],[3.2,2]].map(([ds,ci])=>{const loc=P(L0-o.R_FB-ds,RC,0),w=loc.clone().applyMatrix4(Ar.kid.matrixWorld);let c=cpt(CEL[ci],a,RA);if(segMin(w,c)<1.03*o.R_FB)c=cpt(CEL[2],a,RA);const m=new T.Mesh(ROD,mStrut);G.add(m);return {m,loc,c};});});   // two struts from every arm, kept outside the boundary
+ o.hS=shell(o.R_SUB,0xfff0c8,.28,G);o.hU=shell(R_U,0xff6f91,.045,G);
+ o.CH=CHB.map(p=>prep(Object.assign({},p),o.R_FB));o.chL=mkPart(o.CH.length,G);
+ o.VP=[];arms.forEach(Ar=>Ar.opt[i].hot.forEach(h=>{const a=h.p.clone().applyMatrix4(Ar.kid.matrixWorld),b=h.q.clone().applyMatrix4(Ar.kid.matrixWorld);
+  for(let k=0;k<3;k++){const p0=a.clone().lerp(b,rnd()),u=p0.clone().normalize().addScaledVector(runit(),.25).normalize();   // swept out from the Locus by the plasma
+   o.VP.push(prep({o:p0,u,v:VL0+(VL1-VL0)*rnd(),te:h.t0+rnd()*h.du},o.R_FB));}}));
+ o.vpL=mkPart(o.VP.length,G);
+ let tl=0;o.CH.concat(o.VP).forEach(p=>{if(isFinite(p.tt))tl=Math.max(tl,p.te+p.tt+p.dl);});o.TLAST=tl;o.LV=Math.max(.3,(tl-TB)/PL);   // the rebuild starts as the last charged particle is turned
+ G.visible=false;}
+[2,0,1].forEach(i=>buildOpt(OPTS[i],i));   // option 3 first, so its particles are drawn exactly as in v5
+
+/* ---- per-frame state ---- */
+let HOTN=0,COL={},PILEN={};
+function drawPile(c){const {U}=colAt(c),N0=8*O.NB,tw=PH/N0,n=clamp(N0-U/O.DB,0,N0),nf=Math.floor(n+1e-9),fr=n-nf>1e-6?n-nf:0;   // one wafer per drawn bay; the top one is fed into the chute as its bay rises
+ PILE.forEach(Q=>{let i=0;const put=(y,h,k)=>{tq.setFromAxisAngle(UP,(k&1)*Math.PI/6);ts.set(1,Math.max(h,1e-4),1);tv.set(0,y,0);tm.compose(tv,tq,ts);Q.w.setMatrixAt(i++,tm);};
+  if(fr)put(YTOP-fr*tw/2,fr*tw*.85,N0-nf-1);for(let j=0;j<nf;j++)put(YTOP-fr*tw-(j+.5)*tw,tw*.85,N0-nf+j);
+  Q.w.count=i;Q.w.instanceMatrix.needsUpdate=true;Q.f.position.y=YTOP-n*tw-.02;});
+ PILEN={n,N0,tw,shown:PILE[0].w.count,bottom:YTOP-n*tw};}
+const SPILE=L0-LDK;   // the column's base: the pile against the coupling disc, at the end of the dock
+function colAt(c){const nb=O.NB,D=R_FB;   // how far the column has advanced since the first Hammer, and the first bay still standing
+ if(c.k==='init')return{U:0,q0:0};if(c.k==='end')return{U:NE*D,q0:NE*nb};
+ if(c.k==='conv')return{U:(c.e+colG(clamp((c.t-TL)/(PER-TL),0,1),(O.R_W-D)/D))*D,q0:(c.e+1)*nb};
+ return{U:c.e*D,q0:c.e*nb};}
+const nodeAt=(s,u)=>{const l=L0-s,h=half(l)*.985,r=RC*.985*u;return[P(l,0,0),P(l,r,-h),P(l,r,h),P(l,r,0)];};   // A, Cm, Cp, M; a stage leaving the pile opens out from the apex line
+const RIN=[[0,1],[0,2],[1,3],[3,2],[0,3]],RLO=[[0,0],[1,1],[2,2],[3,3]],RDG=[[[1,0],[3,2],[0,3]],[[0,1],[2,3],[3,0]]],CCOOL=new T.Color(0xe8dcc0),tq0=new T.Quaternion();
+function drawLattice(A,c,t){const {U,q0}=colAt(c),d=O.DB,qm=Math.floor((SPILE-TSL+U)/d-1e-9),R=[];let ni=0,nh=0;
+ const ZU=SPILE-(TSL+d*Math.floor((SPILE-TSL)/d));   // a stage opens out over the gap between the pile and the column's base at rest, so the column at rest is all open
+ for(let q=q0;q<=qm;q++){const s=TSL+d*q-U;R.push({q,s,n:nodeAt(s,clamp((SPILE-s)/ZU,0,1))});}
+ const put=(m,i,p,q,sc,col)=>{tv.subVectors(q,p);const len=tv.length();
+  if(len<1e-6||sc<=0){ts.set(1e-4,1e-4,1e-4);tm.compose(p,tq0,ts);}else{tq.setFromUnitVectors(UP,tv.normalize());ts.set(SR*sc,len,SR*sc);tm.compose(tv.addVectors(p,q).multiplyScalar(.5),tq,ts);}
+  m.setMatrixAt(i,tm);m.setColorAt(i,col);};
+ const strut=(p,q,s)=>{if(s>=R_FB){put(A.ic,ni++,p,q,1,CCOOL);return;}let sc=1;tc.copy(HBASE);
+  if(c.k!=='conv'&&t!==null&&t>s/C0){const ht=clamp((Math.log(O.mE*eC(s))-Math.log(1e6))/(Math.log(7e8)-Math.log(1e6)),0,1);tc.copy(ORG).lerp(HHOT,.35+.65*ht);
+   const t0=t0L(s,O.R_SUB);if(t>t0){const f=clamp((t-t0)/duL(s,O.R_SUB),0,1);sc=1-f;tc.lerp(HDARK,f);}}
+  HOTN+=sc>0?1:0;put(A.ih,nh++,p,q,sc,tc);};
+ R.forEach((g,i)=>{RIN.forEach(([a,b])=>strut(g.n[a],g.n[b],g.s));const N=R[i+1];
+  if(N){const ms=(g.s+N.s)/2;RLO.forEach(([a,b])=>strut(g.n[a],N.n[b],ms));RDG[g.q&1].forEach(([a,b])=>strut(g.n[a],N.n[b],ms));}});
+ [A.ic,A.ih].forEach((m,k)=>{m.count=k?nh:ni;m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;});
+ COL={U,q0,qm,tip:R.length?R[0].s:null,base:R.length?R[R.length-1].s:null,n:ni+nh,hot:nh,d,ZU,open:R.length?clamp((SPILE-R[R.length-1].s)/ZU,0,1):null};}
+function glow(s,c){if(c.k==='init')return 0;const t=c.k==='end'?1:c.t,on=s/VN;return t<on?0:O.mE*(RFB0/s)**2*Math.exp(-(t-on)/.3);}   // heat per Engagement, 1 at a 100 g Engagement's 7.02 m
+function drawParts(L,arr,t,col0,col1,vis){
+ const P=L.geometry.attributes.position.array,Cc=L.geometry.attributes.color.array,o=new T.Vector3(),q=new T.Vector3();let nt=0;
+ arr.forEach((p,i)=>{const k=i*6;let on=vis&&t!==null&&t>p.te;
+  if(on){const tau=t-p.te;if(tau>=p.tt&&tau<=p.tt+p.dl)nt++;pos(p,tau,o);pos(p,Math.max(0,tau-.7/p.v),q);const d=o.length();if(d>34)on=false;
+   else{P[k]=q.x;P[k+1]=q.y;P[k+2]=q.z;P[k+3]=o.x;P[k+4]=o.y;P[k+5]=o.z;const cc=(p.u.y>0&&col1)?col1:col0,fd=1-d/34;
+    Cc[k]=cc.r*.15*fd;Cc[k+1]=cc.g*.15*fd;Cc[k+2]=cc.b*.15*fd;Cc[k+3]=cc.r*fd;Cc[k+4]=cc.g*fd;Cc[k+5]=cc.b*fd;}}
+  if(!on){for(let j=0;j<6;j++)Cc[k+j]=0;}});
+ L.geometry.attributes.position.needsUpdate=true;L.geometry.attributes.color.needsUpdate=true;return nt;}
+function apply(c){
+ CUR=c;const conv=c.k==='init'?sm(c.f):1,e=c.e,t=(c.k==='burn'||c.k==='leave'||c.k==='conv')?c.t:null;
+ const mv=c.k==='conv'?clamp((c.t-TL)/(PER-TL),0,1):c.k==='end'?1:0;HOTN=0;   // share of the convergence's ship time
+ arms.forEach((Ar,ai)=>{Ar.kid.rotation.z=-TH*conv;Ar.kid.updateMatrixWorld(true);O.struts[ai].forEach(q=>rodSet(q.m,q.loc.clone().applyMatrix4(Ar.kid.matrixWorld),q.c,.06));const A=Ar.opt[O.idx];A.stk.position.x=PITCH*(e+mv);
+  Ar.els.forEach((E,j)=>{let vis=true,l=L0,band=.03;const lb=j>e?LQ0-PITCH*(j-e-1):LQ0;   // where it sat at the last burn
+   if(c.k==='end'){vis=j===NE;l=L0;}
+   else if(j<e)vis=false;
+   else if(j===e){l=L0;vis=!((c.k==='burn'&&t>8e-9)||c.k==='leave'||c.k==='conv');}
+   else if(c.k!=='conv'){l=LQ0-PITCH*(j-e-1);band=1;}
+   else if(j===e+1){l=L0-sliceS(mv,R_FB,O.R_W,(O.R_W-R_FB)/R_FB);band=1-.97*sm(mv/.3);}   // free flight from the stack front, then docked on the column tip
+   else{l=LQ0-PITCH*(j-e-1)+PITCH*mv;band=1;}
+   E.g.visible=vis;if(vis){E.g.position.x=l-L0;E.g.scale.z=Math.tan(half(l))/Math.tan(half(L0));E.bg.scale.x=Math.max(.001,band);
+    const gl=glow(L0-lb,c);E.bm.emissiveIntensity=.3+1.2*gl;E.bm.emissive.copy(ORG).lerp(YEL,Math.min(1,gl));}});
+  A.segs.forEach(sg=>{const gl=glow(sg.s,c);sg.m.emissiveIntensity=.42+1.3*Math.min(1.5,gl);sg.m.emissive.copy(ORG).lerp(YEL,Math.min(1,gl));});
+  A.mCool.emissiveIntensity=.55*glow(R_FB+.4,c);
+  drawLattice(A,c,t);});
+ drawPile(c);
+ // Hammer, flash, shells
+ const hf=c.hf;ham.visible=hf!==undefined&&hf>=0&&hf<1;if(ham.visible)ham.position.set(0,(YPIN+XDISC)*(1-hf),0);   // it arrives as the target closes
+ const fo=t!==null&&t<4e-7?.95*Math.exp(-t/4e-8):0;flash.material.opacity=fo;flash.visible=fo>.01;flash.scale.setScalar(.2+2.4*Math.min(1,(t||0)/5e-8));
+ const rg=t!==null?C0*t:99,rn=t!==null?VN*t:99;
+ shG.visible=rg<45;shG.scale.setScalar(Math.max(.01,rg));shG.material.opacity=.07*(1-rg/45);
+ shN.visible=rn<45;shN.scale.setScalar(Math.max(.01,rn));shN.material.opacity=.15*(1-rn/45);
+ let anyH=false;[O.hS,O.hU].forEach(x=>{const on=(c.k==='burn'||c.k==='leave')&&t>=x.r/VN;x.parts.forEach(o=>o.visible=on);anyH=anyH||on;});   // heat radii appear with the neutrons and go when the rebuild starts
+ if(heatB.getAttribute('aria-pressed')!==String(anyH))heatB.setAttribute('aria-pressed',String(anyH));
+ exh.visible=!(C.position.y<-.3&&Math.hypot(C.position.x,C.position.z)<2);
+ const nT=drawParts(O.chL,O.CH,t,CA,CF,c.k==='burn'||c.k==='leave')+drawParts(O.vpL,O.VP,t,CV,null,c.k==='burn'||c.k==='leave'),tl=Math.min(1,nT/40);
+ mFB.opacity=.035+.2*tl;mCoil.emissiveIntensity=mRib.emissiveIntensity=.1+1.1*tl;   // the boundary and the coils light while they turn plasma
+}
+const fT=t=>t<1e-6?(t*1e9).toFixed(t<1e-8?2:0)+' ns':t<1e-3?(t*1e6).toFixed(t<1e-5?2:1)+' µs':t<1?(t*1e3).toFixed(t<1e-2?2:0)+' ms':t.toFixed(2)+' s';
+const fP=p=>p<1e-3?(p*1e6).toFixed(1).replace(/\.0$/,'')+' µs':p<1?(p*1e3).toFixed(0)+' ms':p.toFixed(2)+' s';
+const spent=()=>'Each Engagement consumed its target, with the target’s thin-film rim as tamper, and the lattice inside '+FB+' m, which the column made good from the pile at the coupling disc. The next target is in place; the stack beyond '+UB+' m holds the rest, and the permanent bone with its thin film radiators remains.';
+let lastHud='';
+function hud(c){const n='Engagement '+(c.e+1)+' of '+NE;let s,x,k='';
+ const hm=c.hf!==undefined&&c.hf>=0?' The '+HMJ+' '+(BEAM==='p'?'proton':'heavy-ion')+' Hammer comes down the axis from the spallation source '+(mast.visible?'in the mast':'on the disc')+' and hits the closing target.':'';
+ if(c.k==='init'){s='Initial convergence';x='The three arms swing in until their slices close into one target.'+hm;k='Drawn, not timed';}
+ else if(c.k==='burn'){const t=c.t,w=(on,txt)=>'<span class="w'+(on?' on':'')+'">'+txt+'</span> ';
+  s=n+': Burn';x='The target is consumed. '+w(t<2e-6,'① Charged products expand; the aft half flies out freely.')+w(t>4.5e-7,'② The field stops the forward half at '+FB+' m or beyond and turns it aft: this is the ship\'s push.')+w(true,'③ Gammas and neutrons sublimate the lattice inside '+SB+' m and heat the walls.')+w(t>1e-7,'④ The plasma consumes the lattice inside '+FB+' m; the field turns its vapour aft.');}
+ else if(c.k==='leave'){s=n+': Exhaust leaves';x='The aft half flies on freely and the turned forward half follows it aft. Turning the forward half is where the ship\'s push came from: J = '+JS+'–'+JE+' kN·s, so v_e = J ÷ m = '+VE+'.';}
+ else if(c.k==='conv'){s=n+': Next layer converges';x='The thin film radiators shed the heat. Stages from the pile on the disc unfold and push the lattice column '+FB+' m in. The next target, its thin-film rim as tamper, flies from '+UB+' m at '+VS+' m/s and docks on the column tip '+DK+' m from the Locus.'+hm;}
+ else{s='Seven Engagements shown';x=spent();}
+ if(c.t!==undefined&&c.k!=='end')k=fT(c.t)+' after the Hammer · 1 s on screen = '+fP(c.p);
+ s='Option '+O.key+' · '+s;const key=s+x+k;if(key!==lastHud){lastHud=key;$('hS').textContent=s;$('hT').innerHTML=x;$('hC').textContent=k;}}
+
+/* ---- camera: drag to turn, pinch or scroll to zoom, two fingers or right-drag to move, double-tap to reset ---- */
+const tgt=new T.Vector3(0,4.5,0);let th=.85,ph=.2,dist=26,W=1,H=1,dirty=true;
+const homeOf=()=>{const k=Math.max(1,O.R_CO/OPTS[2].R_CO);return{y:4.5*(1+.4*(k-1)),d:(W/H<.9?38:26)*(1+.62*(k-1))};};   // option 3 keeps the v5 view; the bigger bubbles are framed further out
+function home(){const h=homeOf();tgt.set(0,h.y,0);th=.85;ph=.2;dist=h.d;dirty=true;}
+const atHome=()=>{const h=homeOf();return Math.abs(th-.85)<1e-9&&Math.abs(ph-.2)<1e-9&&Math.abs(dist-h.d)<1e-9&&Math.abs(tgt.x)<1e-9&&Math.abs(tgt.y-h.y)<1e-9&&Math.abs(tgt.z)<1e-9;};
+function place(){const c=Math.cos(ph);C.position.set(tgt.x+dist*c*Math.sin(th),tgt.y+dist*Math.sin(ph),tgt.z+dist*c*Math.cos(th));C.lookAt(tgt);}
+const vR=new T.Vector3(),vU=new T.Vector3();
+const orbit=(dx,dy)=>{th-=dx*.006;ph=clamp(ph+dy*.006,-1.565,1.565);dirty=true;};
+const zoom=f=>{dist=clamp(dist*f,.6,160);dirty=true;};
+function pan(dx,dy){C.updateMatrixWorld();const k=2*dist*Math.tan(C.fov*Math.PI/360)/Math.max(1,H);vR.setFromMatrixColumn(C.matrixWorld,0);vU.setFromMatrixColumn(C.matrixWorld,1);tgt.addScaledVector(vR,-dx*k).addScaledVector(vU,dy*k);dirty=true;}
+let md=null;   // mouse and pen
+cv.addEventListener('pointerdown',e=>{if(e.pointerType==='touch')return;cv.setPointerCapture(e.pointerId);md={x:e.clientX,y:e.clientY,pan:e.button===1||e.button===2||e.shiftKey||e.ctrlKey||e.metaKey};});
+cv.addEventListener('pointermove',e=>{if(!md||e.pointerType==='touch')return;const dx=e.clientX-md.x,dy=e.clientY-md.y;md.x=e.clientX;md.y=e.clientY;if(md.pan)pan(dx,dy);else orbit(dx,dy);});
+const mUp=e=>{if(e.pointerType!=='touch')md=null;};cv.addEventListener('pointerup',mUp);cv.addEventListener('pointercancel',mUp);
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+cv.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(e.deltaY*.0012));},{passive:false});
+cv.addEventListener('dblclick',home);
+let tp=null,lastTap=0;   // touch
+const tst=ts=>{if(ts.length<2)return{n:1,x:ts[0].clientX,y:ts[0].clientY};const a=ts[0],b=ts[1];return{n:2,x:(a.clientX+b.clientX)/2,y:(a.clientY+b.clientY)/2,d:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)};};
+cv.addEventListener('touchstart',e=>{e.preventDefault();tp=tst(e.touches);if(e.touches.length===1){const n=performance.now();if(n-lastTap<300)home();lastTap=n;}},{passive:false});
+cv.addEventListener('touchmove',e=>{e.preventDefault();if(!tp||!e.touches.length)return;const s=tst(e.touches);
+ if(s.n===tp.n){if(s.n===1)orbit(s.x-tp.x,s.y-tp.y);else{pan(s.x-tp.x,s.y-tp.y);if(s.d>0)zoom(tp.d/s.d);}}tp=s;},{passive:false});
+const tEnd=e=>{tp=e.touches.length?tst(e.touches):null;};cv.addEventListener('touchend',tEnd);cv.addEventListener('touchcancel',tEnd);
+/* ---- playback and the progress slider: dragging it pauses playback so it holds where it is put ---- */
+const SCR=4000,heatB=$('heatB');
+let G=0,playing=false,last=performance.now();   // Manual on load
+const pb=$('play'),scrub=$('scrub');
+const setPB=()=>{pb.textContent=playing?'Automatic':'Manual';pb.setAttribute('aria-pressed',String(playing));};
+const hold=()=>{if(playing){playing=false;setPB();}};
+pb.addEventListener('click',()=>{if(!playing&&G>=TOT)G=0;playing=!playing;setPB();last=performance.now();dirty=true;});
+scrub.addEventListener('pointerdown',hold);scrub.addEventListener('touchstart',hold,{passive:true});
+scrub.addEventListener('input',()=>{hold();G=+scrub.value/SCR*TOT;dirty=true;});
+document.querySelectorAll('[data-t]').forEach(b=>b.addEventListener('click',()=>{const o=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',String(o));
+ if(b.dataset.t==='labels')showLabels=o;else if(b.dataset.t==='mast'){mast.visible=o;synG.visible=!o;lastHud='';}else GR[b.dataset.t].forEach(x=>x.visible=o);dirty=true;}));
+/* ---- coil option: the three ways to make the nozzle coils workable ---- */
+const VAL={FB:()=>FB,SB:()=>SB,UW:()=>UB,B:()=>String(O.B),CO:()=>F1(O.R_CO),J:()=>JS+'–'+JE};
+function relabel(){const sl=(L,lg,sh)=>{L.el.dataset.l=lg;L.el.dataset.s=sh;};
+ sl(lHar,'Lattice inside '+FB+' m: consumed at every burn','Lattice, consumed');const bw=BEAM==='p'?'GeV protons':'heavy ions';
+ sl(lSy,'Remote spallation source: synchrotron on the disc, firing '+bw+' at the Locus','Spallation source');sl(lMa,'Remote spallation source: linear accelerator in the mast, firing '+bw+' at the Locus','Spallation source');sl(lQ,'Targets stacked from '+UB+' m out to the dock','Target stack');
+ sl(lCO,O.rib?'Nozzle coil: a thin ribbon edge-on to the Locus, schematic':'Nozzle coil: schematic, not yet sized','Nozzle coil');
+ sl(lFB,'Field boundary: the forward plasma stops no nearer than '+FB+' m','Field boundary, ≥ '+FB+' m');
+ sl(lS,'Carbon sublimates: '+SB+' m',SB+' m');sl(lU,'U-238 stays solid beyond '+RU+' m',RU+' m');
+ aFB.position.set(R_FB*Math.sin(1.2)*Math.cos(.2),R_FB*Math.cos(1.2),R_FB*Math.sin(1.2)*Math.sin(.2));aCO.position.copy(cpt(CEL[2],.9,O.rib?O.R_CO+.3:O.R_CO));
+ aS.position.set(O.R_SUB*Math.cos(-.5),0,O.R_SUB*Math.sin(-.5));aU.position.set(R_U*Math.cos(-.5),0,R_U*Math.sin(-.5));narrow=null;}
+function gFor(c){if(c.k==='init')return c.f*ST.init;if(c.k==='end')return TOT;const b=ST.init+c.e*CYC;   // the same moment in another option
+ if(c.k==='burn')return b+c.t/PB;if(c.k==='leave')return b+ST.burn+Math.min(LV*.999,(c.t-TB)/PL);return b+ST.burn+LV+c.cu;}
+function setOpt(i,keep){const prev=keep?stateAt(G):null,wasHome=atHome();O=OPTS[i];
+ R_FB=O.R_FB;LQ0=O.LQ0;LMOUTH=O.LMOUTH;PER=O.PER;LV=O.LV;CYC=ST.burn+LV+ST.conv;TOT=ST.init+NE*CYC+1;TL=TB+LV*PL;PCV=(PER-TL)/ST.conv;
+ FB=F1(R_FB);SB=O.R_SUB.toFixed(2);UB=F1(O.R_W);VS=(2*R_FB/(PER-TL)).toPrecision(3);DK=(2*R_FB-O.R_W).toFixed(2);JS=O.mE===1?String(Math.floor(J0/1e3)):(J0*O.mE/1e3).toFixed(1);JE=O.mE===1?String(Math.round(J1/1e3)):(J1*O.mE/1e3).toFixed(1);HMJ=O.mE===1?'1 MJ':'0.1 MJ';
+ OPTS.forEach((o,j)=>{o.G.visible=j===i;arms.forEach(Ar=>Ar.opt[j].og.visible=j===i);});
+ arms.forEach(Ar=>{Ar.mark.wall.position.copy(P((LQ0+LMOUTH)/2,RC,0));Ar.mark.q.position.copy(P(LQ0-2.4,RC*.95,0));Ar.mark.lat.position.copy(P(L0-R_FB-Math.min(1.5,(O.R_W-R_FB)/2),.25,.1));});
+ if(!keep||wasHome)home();relabel();document.querySelectorAll('[data-v]').forEach(x=>x.textContent=VAL[x.dataset.v]());
+ document.querySelectorAll('[data-o]').forEach(x=>x.setAttribute('aria-checked',String(+x.dataset.o===i)));
+ G=prev?gFor(prev):0;scrub.value=Math.round(G/TOT*SCR);lastHud='';dirty=true;}
+document.querySelectorAll('[data-o]').forEach(b=>b.addEventListener('click',()=>setOpt(+b.dataset.o,true)));
+const HCOL={p:0xffc46b,h:0xbfeaff};   // the Hammer's colour: GeV protons or heavy ions, 1 MJ a second either way
+function setBeam(k){BEAM=k;ham.material.color.set(HCOL[k]);document.querySelectorAll('[data-b]').forEach(x=>x.setAttribute('aria-checked',String(x.dataset.b===k)));relabel();lastHud='';dirty=true;}
+document.querySelectorAll('[data-b]').forEach(b=>b.addEventListener('click',()=>setBeam(b.dataset.b)));
+const FMT={tl:o=>(o.TLAST*1e6).toFixed(2)+' µs',lv:o=>o.LV.toFixed(2)+' s on screen',vl:o=>(2*o.R_FB/(o.PER-(TB+o.LV*PL))).toPrecision(3)+' m/s',dk:o=>(2*o.R_FB-o.R_W).toFixed(2)+' m'};
+document.querySelectorAll('[data-oc]').forEach(x=>{const [k,i]=x.dataset.oc.split(':');x.textContent=FMT[k](OPTS[+i]);});
+const vb=$('vb'),ro=new ResizeObserver(()=>{W=vb.clientWidth;H=vb.clientHeight;R.setSize(W,H,false);C.aspect=W/H;C.updateProjectionMatrix();dirty=true;});ro.observe(vb);
+W=vb.clientWidth;H=vb.clientHeight;if(W/H<.9)dist=38;
+let first=true;
+function frame(now){requestAnimationFrame(frame);const dt=Math.min(.1,(now-last)/1000);last=now;
+ if(playing){G+=dt;if(G>=TOT){G=TOT;playing=false;setPB();}scrub.value=Math.round(G/TOT*SCR);dirty=true;}
+ if(!dirty)return;dirty=false;
+ const c=stateAt(G);$('scrubOut').textContent=shipT(c).toFixed(1)+' s';apply(c);place();R.render(S,C);placeLabels(W,H);hud(c);
+ if(first){first=false;$('load').style.display='none';}}
+setOpt(2,false);setPB();requestAnimationFrame(frame);
+window.__bb={stateAt:g=>stateAt(g),get TOT(){return TOT},ST,setG:g=>{G=g;playing=false;setPB();dirty=true;},cam:(y,d,a,b)=>{tgt.y=y;dist=d;th=a;ph=b;dirty=true;},camAt:(x,y,z,d,a,b)=>{tgt.set(x,y,z);dist=d;th=a;ph=b;dirty=true;},home,camState:()=>({th,ph,dist,tx:tgt.x,ty:tgt.y,tz:tgt.z}),st:()=>({G,playing,mast:mast.visible,syn:synG.visible,btn:pb.textContent,opt:O.key}),setOpt:i=>setOpt(i,true),opt:i=>{const o=OPTS[i];return{R_FB:o.R_FB,R_CO:o.R_CO,R_W:o.R_W,R_SUB:o.R_SUB,TLAST:o.TLAST,LV:o.LV,PER:o.PER,nVP:o.VP.length}},cur:()=>({R_FB,LQ0,LMOUTH,TL,PCV,PER,LV,CYC}),hotN:()=>HOTN,col:()=>COL,pile:()=>PILEN,beam:()=>BEAM,setBeam:k=>setBeam(k),hamCol:()=>ham.material.color.getHex(),yDisc:YPIN+XDISC,heat:()=>[O.hS.parts[0].visible,O.hU.parts[0].visible,heatB.getAttribute('aria-pressed')],els:()=>arms[0].els.map(E=>[E.g.visible,+(E.g.position.x+L0).toFixed(4)]),hamS:()=>[ham.visible,+ham.position.y.toFixed(3)],conv:()=>arms[0].kid.rotation.z/-TH,stkX:()=>arms[0].opt[O.idx].stk.position.x,PITCH,L0,LDK,TB,R_U,strutMin:()=>{let m=1e9;arms.forEach((Ar,ai)=>O.struts[ai].forEach(q=>{m=Math.min(m,segMin(q.loc.clone().applyMatrix4(Ar.kid.matrixWorld),q.c));}));return m;}};
+}catch(e){fail('The model could not start: '+e.message);}
+}
+</script>
+</body>
+</html>
