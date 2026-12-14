@@ -1,0 +1,1306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Propulsion Exhaust Velocity Blackboard Solver (Classical & Relativistic)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400;1,600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --slate-bg: #151c19;
+    --slate-surface: #1b2420;
+    --slate-card: #212c27;
+    --slate-border: #32423b;
+    --chalk-white: #f2f4ef;
+    --chalk-dim: #b4c0b9;
+    --chalk-muted: #7e8f86;
+    --chalk-yellow: #f6e076;
+    --chalk-cyan: #7ee2d2;
+    --chalk-coral: #f29a85;
+    --wood-frame: #4a3525;
+    --wood-highlight: #684c36;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    padding: 24px 16px 48px;
+    background: radial-gradient(circle at 50% 0%, #242e29 0%, #101513 100%);
+    color: var(--chalk-white);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    min-height: 100vh;
+  }
+
+  .board-frame {
+    max-width: 1060px;
+    margin: 0 auto;
+    background: var(--slate-bg);
+    border: 10px solid var(--wood-frame);
+    box-shadow:
+      0 0 0 2px var(--wood-highlight),
+      0 24px 60px rgba(0, 0, 0, 0.65),
+      inset 0 0 80px rgba(0, 0, 0, 0.55);
+    border-radius: 14px;
+    padding: 28px 28px 34px;
+    position: relative;
+    background-image:
+      radial-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 0),
+      radial-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 0);
+    background-size: 32px 32px;
+    background-position: 0 0, 16px 16px;
+  }
+
+  .chalk-tray {
+    position: absolute;
+    bottom: -18px;
+    left: 5%;
+    right: 5%;
+    height: 12px;
+    background: linear-gradient(180deg, var(--wood-highlight), var(--wood-frame));
+    border-radius: 0 0 8px 8px;
+    box-shadow: 0 6px 14px rgba(0,0,0,0.6);
+  }
+
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 14px;
+    border-bottom: 1px dashed rgba(242, 244, 239, 0.2);
+    padding-bottom: 14px;
+    margin-bottom: 22px;
+  }
+
+  .lecture-title {
+    font-family: 'Caveat', cursive;
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--chalk-white);
+    letter-spacing: 0.4px;
+    margin: 0;
+    text-shadow: 0 0 8px rgba(242, 244, 239, 0.25);
+  }
+
+  .lecture-subtitle {
+    font-size: 0.85rem;
+    color: var(--chalk-dim);
+    margin: 2px 0 0;
+  }
+
+  .header-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+
+  /* Relativistic Toggle Checkbox Pill */
+  .rel-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    background: rgba(12, 17, 15, 0.65);
+    border: 1.5px solid rgba(126, 226, 210, 0.35);
+    padding: 6px 13px;
+    border-radius: 999px;
+    cursor: pointer;
+    user-select: none;
+    transition: all 0.18s ease;
+  }
+
+  .rel-toggle:hover {
+    border-color: var(--chalk-cyan);
+    background: rgba(126, 226, 210, 0.1);
+  }
+
+  .rel-toggle input[type="checkbox"] {
+    accent-color: var(--chalk-cyan);
+    width: 15px;
+    height: 15px;
+    cursor: pointer;
+    margin: 0;
+  }
+
+  .rel-toggle-label {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--chalk-white);
+  }
+
+  .rel-badge {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem;
+    padding: 2px 6px;
+    border-radius: 5px;
+    background: rgba(126, 226, 210, 0.18);
+    color: var(--chalk-cyan);
+  }
+
+  .presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+  }
+
+  .preset-btn {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(242, 244, 239, 0.22);
+    color: var(--chalk-dim);
+    padding: 6px 11px;
+    border-radius: 999px;
+    font-size: 0.76rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .preset-btn:hover {
+    background: rgba(126, 226, 210, 0.14);
+    border-color: var(--chalk-cyan);
+    color: var(--chalk-white);
+  }
+
+  /* Equation Display */
+  .equation-banner {
+    background: rgba(14, 19, 17, 0.65);
+    border: 1.5px dashed rgba(242, 244, 239, 0.26);
+    border-radius: 12px;
+    padding: 22px 18px;
+    margin-bottom: 24px;
+    overflow-x: auto;
+    text-align: center;
+    box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.45);
+  }
+
+  .math-eq {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'STIX Two Text', 'Times New Roman', serif;
+    font-size: clamp(1.12rem, 2.2vw, 1.64rem);
+    color: var(--chalk-white);
+    white-space: nowrap;
+    gap: 8px;
+    text-shadow: 0 0 10px rgba(242, 244, 239, 0.2);
+  }
+
+  .var-tok {
+    cursor: pointer;
+    padding: 2px 5px;
+    border-radius: 6px;
+    transition: all 0.15s ease;
+    border-bottom: 1.5px dotted transparent;
+  }
+
+  .var-tok:hover {
+    background: rgba(255, 255, 255, 0.08);
+    border-bottom-color: var(--chalk-dim);
+  }
+
+  .var-tok.is-target {
+    color: var(--chalk-yellow);
+    background: rgba(246, 224, 118, 0.14);
+    border-bottom: 1.5px solid var(--chalk-yellow);
+    text-shadow: 0 0 12px rgba(246, 224, 118, 0.45);
+  }
+
+  .var-tok i { font-style: italic; }
+  .var-tok sub { font-size: 0.68em; vertical-align: sub; }
+
+  .sqrt-wrap {
+    display: inline-flex;
+    align-items: stretch;
+  }
+
+  .sqrt-sign {
+    font-size: 2.35em;
+    line-height: 0.9;
+    margin-right: 1px;
+    font-weight: 400;
+    transform: scaleY(1.15);
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .sqrt-body {
+    border-top: 1.8px solid var(--chalk-white);
+    padding: 6px 6px 2px;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .frac {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    vertical-align: middle;
+    line-height: 1.15;
+  }
+
+  .frac-num {
+    padding: 0 6px 3px;
+    border-bottom: 1.4px solid currentColor;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .frac-den {
+    padding: 3px 6px 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .bracket-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 4px;
+  }
+
+  .big-bracket {
+    font-size: 1.85em;
+    font-weight: 300;
+    line-height: 1;
+    color: var(--chalk-dim);
+  }
+
+  .paren-pow {
+    display: inline-flex;
+    align-items: flex-start;
+  }
+
+  .paren-tall {
+    font-size: 1.65em;
+    line-height: 1;
+    font-weight: 300;
+  }
+
+  .sup-var {
+    font-size: 0.72em;
+    margin-top: -4px;
+    margin-left: 1px;
+  }
+
+  .rel-term {
+    color: var(--chalk-cyan);
+  }
+
+  .eq-hint {
+    margin-top: 10px;
+    font-size: 0.78rem;
+    color: var(--chalk-muted);
+  }
+
+  /* Solved Output Hero Bar */
+  .result-strip {
+    display: grid;
+    grid-template-columns: 1.35fr 1.1fr;
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+
+  @media (max-width: 800px) {
+    .result-strip { grid-template-columns: 1fr; }
+  }
+
+  .hero-output {
+    background: linear-gradient(135deg, rgba(246, 224, 118, 0.11), rgba(126, 226, 210, 0.06));
+    border: 1.5px solid rgba(246, 224, 118, 0.45);
+    border-radius: 12px;
+    padding: 16px 20px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .hero-label {
+    font-size: 0.76rem;
+    text-transform: uppercase;
+    letter-spacing: 0.9px;
+    color: var(--chalk-yellow);
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .hero-value-row {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 6px;
+  }
+
+  .hero-value {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: clamp(1.45rem, 3vw, 2.05rem);
+    font-weight: 600;
+    color: var(--chalk-white);
+  }
+
+  .hero-unit-select {
+    background: rgba(0, 0, 0, 0.35);
+    border: 1px solid rgba(246, 224, 118, 0.4);
+    color: var(--chalk-yellow);
+    border-radius: 6px;
+    padding: 4px 8px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.85rem;
+    cursor: pointer;
+  }
+
+  .hero-sub {
+    margin-top: 6px;
+    font-size: 0.82rem;
+    color: var(--chalk-dim);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .derived-metrics {
+    background: var(--slate-card);
+    border: 1px solid var(--slate-border);
+    border-radius: 12px;
+    padding: 14px 18px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px 14px;
+  }
+
+  .metric-item {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .metric-name {
+    font-size: 0.7rem;
+    color: var(--chalk-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .metric-val {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.9rem;
+    color: var(--chalk-cyan);
+    font-weight: 500;
+    margin-top: 2px;
+  }
+
+  .error-banner {
+    background: rgba(242, 154, 133, 0.14);
+    border: 1px solid var(--chalk-coral);
+    color: var(--chalk-coral);
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    margin-bottom: 18px;
+    display: none;
+  }
+
+  /* Input Cards Grid */
+  .section-heading {
+    font-family: 'Caveat', cursive;
+    font-size: 1.45rem;
+    color: var(--chalk-cyan);
+    margin: 0 0 12px;
+    letter-spacing: 0.3px;
+  }
+
+  .grid-inputs {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(225px, 1fr));
+    gap: 14px;
+  }
+
+  .var-card {
+    background: var(--slate-card);
+    border: 1.5px solid var(--slate-border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    transition: all 0.18s ease;
+    position: relative;
+  }
+
+  .var-card:hover {
+    border-color: rgba(126, 226, 210, 0.45);
+  }
+
+  .var-card.solved-card {
+    background: linear-gradient(160deg, rgba(246, 224, 118, 0.14), rgba(33, 44, 39, 0.95));
+    border-color: var(--chalk-yellow);
+    box-shadow: 0 0 18px rgba(246, 224, 118, 0.14);
+  }
+
+  .card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+    gap: 6px;
+  }
+
+  .var-title {
+    display: flex;
+    align-items: baseline;
+    gap: 7px;
+  }
+
+  .var-sym {
+    font-family: 'STIX Two Text', serif;
+    font-size: 1.15rem;
+    font-weight: 600;
+    color: var(--chalk-white);
+  }
+
+  .solved-card .var-sym {
+    color: var(--chalk-yellow);
+  }
+
+  .var-name {
+    font-size: 0.78rem;
+    color: var(--chalk-dim);
+    font-weight: 500;
+  }
+
+  .solve-btn {
+    font-size: 0.68rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    border: 1px solid rgba(242, 244, 239, 0.25);
+    background: rgba(0, 0, 0, 0.25);
+    color: var(--chalk-dim);
+    cursor: pointer;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+  }
+
+  .solve-btn:hover {
+    border-color: var(--chalk-yellow);
+    color: var(--chalk-yellow);
+  }
+
+  .solved-card .solve-btn {
+    background: var(--chalk-yellow);
+    color: #151c19;
+    border-color: var(--chalk-yellow);
+    cursor: default;
+  }
+
+  .input-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .val-input {
+    width: 100%;
+    min-width: 0;
+    background: rgba(12, 17, 15, 0.7);
+    border: 1px solid rgba(242, 244, 239, 0.18);
+    border-radius: 6px;
+    padding: 7px 9px;
+    color: var(--chalk-white);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.9rem;
+    outline: none;
+    transition: border-color 0.15s ease;
+  }
+
+  .val-input:focus {
+    border-color: var(--chalk-cyan);
+  }
+
+  .solved-card .val-input {
+    background: rgba(246, 224, 118, 0.08);
+    border-color: rgba(246, 224, 118, 0.5);
+    color: var(--chalk-yellow);
+    font-weight: 600;
+  }
+
+  .unit-select, .unit-badge {
+    background: rgba(12, 17, 15, 0.55);
+    border: 1px solid rgba(242, 244, 239, 0.16);
+    border-radius: 6px;
+    padding: 7px 6px;
+    color: var(--chalk-dim);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.76rem;
+    flex-shrink: 0;
+  }
+
+  .unit-select { cursor: pointer; }
+  .unit-select:focus { border-color: var(--chalk-cyan); outline: none; }
+
+  .card-note {
+    margin-top: 6px;
+    font-size: 0.71rem;
+    color: var(--chalk-muted);
+    line-height: 1.3;
+  }
+</style>
+</head>
+<body>
+
+<div class="board-frame">
+  <header>
+    <div>
+      <h1 class="lecture-title">Propulsion Pellet Master Equation</h1>
+      <p class="lecture-subtitle">Click <strong>Solve</strong> on any parameter (or its symbol in the equation) to calculate it from the remaining inputs.</p>
+    </div>
+    <div class="header-controls">
+      <label class="rel-toggle" title="Switch between Classical Newtonian kinetic energy and Special Relativity Lorentz kinetic energy">
+        <input type="checkbox" id="relCheckbox" onchange="onModeToggle(this.checked)" />
+        <span class="rel-toggle-label">Relativistic Mode</span>
+        <span class="rel-badge" id="modeBadge">CLASSICAL</span>
+      </label>
+
+      <div class="presets">
+        <button class="preset-btn" onclick="applyPreset('baseline')">Baseline (1,000 km/s)</button>
+        <button class="preset-btn" onclick="applyPreset('sphere')">238u Sphere (1.555 cm)</button>
+        <button class="preset-btn" onclick="applyPreset('relativistic')">Relativistic (0.50 c)</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Chalkboard Master Equation -->
+  <div class="equation-banner">
+    <div class="math-eq" id="eqDisplay"></div>
+    <div class="eq-hint" id="eqHint">Highlighted in yellow = active unknown solved automatically from the other 10 inputs</div>
+  </div>
+
+  <div class="error-banner" id="errorBanner"></div>
+
+  <!-- Solved Output & Live Telemetry -->
+  <div class="result-strip">
+    <div class="hero-output">
+      <div class="hero-label">
+        <span>Solved Output &bull;</span>
+        <span id="heroVarName">Spallation Factor (S)</span>
+      </div>
+      <div class="hero-value-row">
+        <div class="hero-value" id="heroValue">1.8539 &times; 10⁴</div>
+        <select class="hero-unit-select" id="heroUnitSelect" style="display:none;"></select>
+      </div>
+      <div class="hero-sub" id="heroSub">SI Value: 18,538.80 (dimensionless)</div>
+    </div>
+
+    <div class="derived-metrics">
+      <div class="metric-item">
+        <span class="metric-name">Uncapped Gain (G)</span>
+        <span class="metric-val" id="statGain">1.6668 &times; 10⁵</span>
+      </div>
+      <div class="metric-item">
+        <span class="metric-name">Amplified Energy (E_amp)</span>
+        <span class="metric-val" id="statEamp">166.68 GJ</span>
+      </div>
+      <div class="metric-item">
+        <span class="metric-name" id="stat3Label">Peak Power (E / &Delta;t)</span>
+        <span class="metric-val" id="stat3Val">1.000 TW</span>
+      </div>
+      <div class="metric-item">
+        <span class="metric-name" id="stat4Label">Lorentz Factor (&gamma;) / &beta;</span>
+        <span class="metric-val" id="stat4Val">&gamma; = 1.000006 (0.33% c)</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Parameter Grid -->
+  <h2 class="section-heading">Model Parameters (10 Knowns &rarr; 1 Unknown)</h2>
+  <div class="grid-inputs" id="cardsContainer"></div>
+
+  <div class="chalk-tray"></div>
+</div>
+
+<script>
+const C_LIGHT = 299792458; // exact speed of light in m/s
+const C_SQ = C_LIGHT * C_LIGHT;
+
+const VARS = [
+  {
+    id: 've',
+    symbol: '<i>v</i><sub>e</sub>',
+    name: 'Exhaust Velocity',
+    note: 'Directed exhaust stream speed (< c in relativistic mode)',
+    units: [
+      { label: 'km/s', factor: 1e3 },
+      { label: 'm/s', factor: 1 },
+      { label: '% c', factor: C_LIGHT / 100 },
+      { label: 'c', factor: C_LIGHT }
+    ],
+    defaultUnit: 'km/s',
+    defaultSI: 1e6 // 1,000 km/s
+  },
+  {
+    id: 'S',
+    symbol: 'S',
+    name: 'Spallation Factor',
+    note: 'Dimensionless reaction multiplier',
+    units: [{ label: '—', factor: 1 }],
+    defaultUnit: '—',
+    defaultSI: 18538.80
+  },
+  {
+    id: 'K',
+    symbol: '<i>K</i>',
+    name: 'Reaction Factor',
+    note: 'Coupling / reaction efficiency',
+    units: [{ label: '—', factor: 1 }],
+    defaultUnit: '—',
+    defaultSI: 0.999
+  },
+  {
+    id: 'm',
+    symbol: '<i>m</i>',
+    name: 'Propellant Rest Mass',
+    note: 'Total reaction rest mass (300 g = 0.3 kg)',
+    units: [
+      { label: 'g', factor: 1e-3 },
+      { label: 'kg', factor: 1 }
+    ],
+    defaultUnit: 'g',
+    defaultSI: 0.3
+  },
+  {
+    id: 'E',
+    symbol: '<i>E</i><sub>initial</sub>',
+    name: 'Starting Energy',
+    note: 'Fixed driver / seed energy',
+    units: [
+      { label: 'MJ', factor: 1e6 },
+      { label: 'GJ', factor: 1e9 },
+      { label: 'kJ', factor: 1e3 },
+      { label: 'J', factor: 1 }
+    ],
+    defaultUnit: 'MJ',
+    defaultSI: 1e6
+  },
+  {
+    id: 'R',
+    symbol: '<i>R</i>',
+    name: 'Pellet Radius',
+    note: 'Active fuel radius',
+    units: [
+      { label: 'cm', factor: 1e-2 },
+      { label: 'mm', factor: 1e-3 },
+      { label: 'm', factor: 1 }
+    ],
+    defaultUnit: 'cm',
+    defaultSI: 0.03
+  },
+  {
+    id: 'R0',
+    symbol: '<i>R</i><sub>0</sub>',
+    name: 'Baseline Radius',
+    note: 'Reference geometry scale',
+    units: [
+      { label: 'cm', factor: 1e-2 },
+      { label: 'mm', factor: 1e-3 },
+      { label: 'm', factor: 1 }
+    ],
+    defaultUnit: 'cm',
+    defaultSI: 0.01
+  },
+  {
+    id: 'dt',
+    symbol: '&Delta;<i>t</i>',
+    name: 'Pulse Duration',
+    note: 'Energy delivery window',
+    units: [
+      { label: 'ns', factor: 1e-9 },
+      { label: 'µs', factor: 1e-6 },
+      { label: 'ms', factor: 1e-3 },
+      { label: 's', factor: 1 }
+    ],
+    defaultUnit: 'µs',
+    defaultSI: 1e-6
+  },
+  {
+    id: 'P0',
+    symbol: '<i>P</i><sub>0</sub>',
+    name: 'Baseline Power',
+    note: 'Reference peak power (C_p = 1)',
+    units: [
+      { label: 'TW', factor: 1e12 },
+      { label: 'PW', factor: 1e15 },
+      { label: 'GW', factor: 1e9 },
+      { label: 'W', factor: 1 }
+    ],
+    defaultUnit: 'TW',
+    defaultSI: 1e12
+  },
+  {
+    id: 'alpha',
+    symbol: '&alpha;',
+    name: 'Power Exponent',
+    note: 'Peak-power compression scaling',
+    units: [{ label: '—', factor: 1 }],
+    defaultUnit: '—',
+    defaultSI: 0.5
+  },
+  {
+    id: 'etac',
+    symbol: '&eta;<sub>c</sub>',
+    name: 'Collimation Eff.',
+    note: 'Axial thrust channeling (0 to 1)',
+    units: [
+      { label: 'frac', factor: 1 },
+      { label: '%', factor: 0.01 }
+    ],
+    defaultUnit: 'frac',
+    defaultSI: 0.90
+  },
+  {
+    id: 'etaw',
+    symbol: '&eta;<sub>w</sub>',
+    name: 'Waste Fraction',
+    note: 'Unrecovered energy loss (0 to 1)',
+    units: [
+      { label: 'frac', factor: 1 },
+      { label: '%', factor: 0.01 }
+    ],
+    defaultUnit: '%',
+    defaultSI: 0.0001
+  }
+];
+
+const state = {
+  relativistic: false,
+  target: 'S',
+  valuesSI: {},
+  selectedUnits: {}
+};
+
+VARS.forEach(v => {
+  state.valuesSI[v.id] = v.defaultSI;
+  state.selectedUnits[v.id] = v.defaultUnit;
+});
+
+function renderEquation() {
+  const eqEl = document.getElementById('eqDisplay');
+
+  const gainBracketHTML = `
+    <span class="bracket-group">
+      <span class="big-bracket">[</span>
+      <span>1 +</span>
+      <span class="var-tok" data-var="K" title="Click to solve for Reaction Factor"><i>K</i></span>
+      <span>&middot;</span>
+      <span class="var-tok" data-var="S" title="Click to solve for Spallation Factor">S</span>
+      <span>&middot;</span>
+      <span class="paren-pow">
+        <span class="paren-tall">(</span>
+        <span class="frac">
+          <span class="frac-num">
+            <span class="var-tok" data-var="E" title="Click to solve for Starting Energy"><i>E</i><sub>initial</sub></span>
+            <span>/</span>
+            <span class="var-tok" data-var="dt" title="Click to solve for Pulse Duration">&Delta;<i>t</i></span>
+          </span>
+          <span class="frac-den">
+            <span class="var-tok" data-var="P0" title="Click to solve for Baseline Power"><i>P</i><sub>0</sub></span>
+          </span>
+        </span>
+        <span class="paren-tall">)</span>
+        <span class="sup-var"><span class="var-tok" data-var="alpha" title="Click to solve for Power Exponent">&alpha;</span></span>
+      </span>
+      <span>&middot;</span>
+      <span class="paren-pow">
+        <span class="paren-tall">(</span>
+        <span class="frac">
+          <span class="frac-num">
+            <span class="var-tok" data-var="R" title="Click to solve for Pellet Radius"><i>R</i></span>
+          </span>
+          <span class="frac-den">
+            <span class="var-tok" data-var="R0" title="Click to solve for Baseline Radius"><i>R</i><sub>0</sub></span>
+          </span>
+        </span>
+        <span class="paren-tall">)</span>
+        <span class="sup-var">2</span>
+      </span>
+      <span class="big-bracket">]</span>
+    </span>
+  `;
+
+  if (!state.relativistic) {
+    eqEl.innerHTML = `
+      <span class="var-tok" data-var="ve" title="Click to solve for Exhaust Velocity"><i>v</i><sub>e</sub></span>
+      <span>=</span>
+      <span class="sqrt-wrap">
+        <span class="sqrt-sign">&radic;</span>
+        <span class="sqrt-body">
+          <span class="frac">
+            <span class="frac-num">
+              <span>2</span>
+              <span class="var-tok" data-var="E" title="Click to solve for Starting Energy"><i>E</i><sub>initial</sub></span>
+              <span class="var-tok" data-var="etac" title="Click to solve for Collimation Efficiency">&eta;<sub>c</sub></span>
+              <span>(1 &minus; <span class="var-tok" data-var="etaw" title="Click to solve for Waste Fraction">&eta;<sub>w</sub></span>)</span>
+            </span>
+            <span class="frac-den">
+              <span class="var-tok" data-var="m" title="Click to solve for Propellant Mass"><i>m</i></span>
+            </span>
+          </span>
+          ${gainBracketHTML}
+        </span>
+      </span>
+    `;
+  } else {
+    // Relativistic form: v_e = c * sqrt( 1 - [ 1 + (E_initial * eta_c * (1 - eta_w) / (m * c^2)) * G ]^(-2) )
+    eqEl.innerHTML = `
+      <span class="var-tok" data-var="ve" title="Click to solve for Exhaust Velocity"><i>v</i><sub>e</sub></span>
+      <span>=</span>
+      <span class="rel-term"><i>c</i></span>
+      <span class="sqrt-wrap">
+        <span class="sqrt-sign">&radic;</span>
+        <span class="sqrt-body">
+          <span>1 &minus;</span>
+          <span class="paren-pow">
+            <span class="paren-tall" style="font-size:2.05em;">(</span>
+            <span>1 +</span>
+            <span class="frac">
+              <span class="frac-num">
+                <span class="var-tok" data-var="E" title="Click to solve for Starting Energy"><i>E</i><sub>initial</sub></span>
+                <span class="var-tok" data-var="etac" title="Click to solve for Collimation Efficiency">&eta;<sub>c</sub></span>
+                <span>(1 &minus; <span class="var-tok" data-var="etaw" title="Click to solve for Waste Fraction">&eta;<sub>w</sub></span>)</span>
+              </span>
+              <span class="frac-den">
+                <span class="var-tok" data-var="m" title="Click to solve for Propellant Mass"><i>m</i></span>
+                <span class="rel-term"><i>c</i><sup>2</sup></span>
+              </span>
+            </span>
+            ${gainBracketHTML}
+            <span class="paren-tall" style="font-size:2.05em;">)</span>
+            <span class="sup-var rel-term">&minus;2</span>
+          </span>
+        </span>
+      </span>
+    `;
+  }
+
+  eqEl.querySelectorAll('.var-tok').forEach(tok => {
+    tok.addEventListener('click', () => setTarget(tok.dataset.var));
+  });
+}
+
+function formatSmart(num) {
+  if (!Number.isFinite(num)) return 'Invalid';
+  if (num === 0) return '0';
+  const abs = Math.abs(num);
+  if (abs >= 1e5 || (abs > 0 && abs < 1e-3)) {
+    const exp = Math.floor(Math.log10(abs));
+    const mant = num / Math.pow(10, exp);
+    return `${mant.toFixed(4)} × 10^${exp}`;
+  }
+  if (abs >= 100) return num.toLocaleString('en-US', { maximumFractionDigits: 2 });
+  if (abs >= 1) return num.toLocaleString('en-US', { maximumFractionDigits: 4 });
+  return num.toPrecision(4);
+}
+
+function formatInputNum(num) {
+  if (!Number.isFinite(num)) return '';
+  if (num === 0) return '0';
+  const abs = Math.abs(num);
+  if (abs >= 1e6 || (abs > 0 && abs < 1e-4)) {
+    return num.toExponential(4);
+  }
+  return parseFloat(num.toPrecision(6)).toString();
+}
+
+function formatSIWithPrefix(val, baseUnit) {
+  if (!Number.isFinite(val) || val <= 0) return `${formatSmart(val)} ${baseUnit}`;
+  const prefixes = [
+    { p: 'E', f: 1e18 },
+    { p: 'P', f: 1e15 },
+    { p: 'T', f: 1e12 },
+    { p: 'G', f: 1e9 },
+    { p: 'M', f: 1e6 },
+    { p: 'k', f: 1e3 },
+    { p: '', f: 1 },
+    { p: 'm', f: 1e-3 },
+    { p: 'µ', f: 1e-6 },
+    { p: 'n', f: 1e-9 }
+  ];
+  for (const item of prefixes) {
+    if (val >= item.f * 0.999) {
+      return `${(val / item.f).toPrecision(4)} ${item.p}${baseUnit}`;
+    }
+  }
+  return `${val.toExponential(3)} ${baseUnit}`;
+}
+
+function buildCards() {
+  const container = document.getElementById('cardsContainer');
+  container.innerHTML = '';
+
+  VARS.forEach(v => {
+    const card = document.createElement('div');
+    card.className = 'var-card';
+    card.id = `card-${v.id}`;
+
+    const unitControl = v.units.length > 1
+      ? `<select class="unit-select" id="unit-${v.id}" onchange="onUnitChange('${v.id}', this.value)">
+          ${v.units.map(u => `<option value="${u.label}" ${u.label === state.selectedUnits[v.id] ? 'selected' : ''}>${u.label}</option>`).join('')}
+         </select>`
+      : `<span class="unit-badge">${v.units[0].label}</span>`;
+
+    card.innerHTML = `
+      <div class="card-top">
+        <div class="var-title">
+          <span class="var-sym">${v.symbol}</span>
+          <span class="var-name">${v.name}</span>
+        </div>
+        <button class="solve-btn" id="btn-${v.id}" onclick="setTarget('${v.id}')">Solve</button>
+      </div>
+      <div class="input-row">
+        <input class="val-input" type="text" id="input-${v.id}" oninput="onInputEdit('${v.id}', this.value)" />
+        ${unitControl}
+      </div>
+      <div class="card-note">${v.note}</div>
+    `;
+    container.appendChild(card);
+  });
+}
+
+function getUnitFactor(varId) {
+  const v = VARS.find(x => x.id === varId);
+  const uLabel = state.selectedUnits[varId];
+  const uObj = v.units.find(u => u.label === uLabel) || v.units[0];
+  return uObj.factor;
+}
+
+function syncInputsFromState() {
+  VARS.forEach(v => {
+    const card = document.getElementById(`card-${v.id}`);
+    const btn = document.getElementById(`btn-${v.id}`);
+    const inp = document.getElementById(`input-${v.id}`);
+    const unitSel = document.getElementById(`unit-${v.id}`);
+    const isTarget = state.target === v.id;
+
+    card.classList.toggle('solved-card', isTarget);
+    btn.textContent = isTarget ? 'Solved' : 'Solve';
+    inp.readOnly = isTarget;
+    if (unitSel) unitSel.value = state.selectedUnits[v.id];
+
+    if (document.activeElement !== inp || isTarget) {
+      const displayVal = state.valuesSI[v.id] / getUnitFactor(v.id);
+      inp.value = formatInputNum(displayVal);
+    }
+  });
+
+  document.querySelectorAll('.var-tok').forEach(tok => {
+    tok.classList.toggle('is-target', tok.dataset.var === state.target);
+  });
+}
+
+function showError(msg) {
+  const el = document.getElementById('errorBanner');
+  if (!msg) {
+    el.style.display = 'none';
+    el.textContent = '';
+  } else {
+    el.style.display = 'block';
+    el.textContent = msg;
+  }
+}
+
+/**
+ * Helper: given m and ve, compute required net kinetic energy E_kin:
+ * - Classical: 0.5 * m * ve^2
+ * - Relativistic: (gamma - 1) * m * c^2, where gamma = 1 / sqrt(1 - (ve/c)^2)
+ */
+function requiredKineticEnergy(m, ve) {
+  if (!state.relativistic) {
+    return 0.5 * m * ve * ve;
+  }
+  const beta = ve / C_LIGHT;
+  if (Math.abs(beta) >= 1) {
+    throw 'In Relativistic Mode, exhaust velocity v_e must be strictly less than c (299,792.458 km/s).';
+  }
+  const gamma = 1 / Math.sqrt(1 - beta * beta);
+  return (gamma - 1) * m * C_SQ;
+}
+
+/**
+ * Helper: given E_kin and mass m, compute exhaust velocity ve:
+ * - Classical: sqrt(2 * E_kin / m)
+ * - Relativistic: c * sqrt(1 - (1 + E_kin / (m * c^2))^(-2))
+ */
+function velocityFromKineticEnergy(Ekin, m) {
+  if (Ekin < 0) throw 'Net kinetic energy cannot be negative. Check waste fraction or efficiency.';
+  if (!state.relativistic) {
+    return Math.sqrt((2 * Ekin) / m);
+  }
+  const gamma = 1 + Ekin / (m * C_SQ);
+  return C_LIGHT * Math.sqrt(1 - 1 / (gamma * gamma));
+}
+
+function solve() {
+  showError('');
+  const s = state.valuesSI;
+  const t = state.target;
+
+  const { ve, S, K, m, E, R, R0, dt, P0, alpha, etac, etaw } = s;
+
+  try {
+    let res = NaN;
+
+    const rRatioSq = Math.pow(R / R0, 2);
+    const Ppeak = E / dt;
+    const Cp = Math.pow(Ppeak / P0, alpha);
+    const netRet = etac * (1 - etaw);
+
+    if (t === 've') {
+      const G = 1 + K * S * Cp * rRatioSq;
+      const Ekin = E * netRet * G;
+      res = velocityFromKineticEnergy(Ekin, m);
+    } else if (t === 'S') {
+      if (E <= 0 || netRet <= 0 || K === 0 || Cp === 0 || rRatioSq === 0) throw 'Cannot solve for S with zero denominator terms.';
+      const Ekin = requiredKineticEnergy(m, ve);
+      const G = Ekin / (E * netRet);
+      res = (G - 1) / (K * Cp * rRatioSq);
+    } else if (t === 'K') {
+      if (E <= 0 || netRet <= 0 || S === 0 || Cp === 0 || rRatioSq === 0) throw 'Cannot solve for K with zero denominator terms.';
+      const Ekin = requiredKineticEnergy(m, ve);
+      const G = Ekin / (E * netRet);
+      res = (G - 1) / (S * Cp * rRatioSq);
+    } else if (t === 'm') {
+      if (ve <= 0) throw 'Exhaust velocity must be greater than 0 to solve for mass.';
+      const G = 1 + K * S * Cp * rRatioSq;
+      const Ekin = E * netRet * G;
+      if (!state.relativistic) {
+        res = (2 * Ekin) / (ve * ve);
+      } else {
+        const beta = ve / C_LIGHT;
+        if (Math.abs(beta) >= 1) throw 'In Relativistic Mode, exhaust velocity v_e must be strictly less than c.';
+        const gamma = 1 / Math.sqrt(1 - beta * beta);
+        res = Ekin / ((gamma - 1) * C_SQ);
+      }
+    } else if (t === 'R') {
+      if (E <= 0 || netRet <= 0 || K === 0 || S === 0 || Cp === 0) throw 'Cannot solve for R with zero denominator terms.';
+      const Ekin = requiredKineticEnergy(m, ve);
+      const G = Ekin / (E * netRet);
+      const rSq = (G - 1) / (K * S * Cp);
+      if (rSq < 0) throw 'Required (R/R0)² is negative; increase target ve or lower E_initial.';
+      res = R0 * Math.sqrt(rSq);
+    } else if (t === 'R0') {
+      if (E <= 0 || netRet <= 0 || K === 0 || S === 0 || Cp === 0) throw 'Cannot solve for R0 with zero denominator terms.';
+      const Ekin = requiredKineticEnergy(m, ve);
+      const G = Ekin / (E * netRet);
+      const rSq = (G - 1) / (K * S * Cp);
+      if (rSq <= 0) throw 'Required (R/R0)² must be positive to solve for R0.';
+      res = R / Math.sqrt(rSq);
+    } else if (t === 'dt') {
+      if (alpha === 0) throw 'Power exponent α cannot be 0 when solving for pulse duration Δt.';
+      const Ekin = requiredKineticEnergy(m, ve);
+      const G = Ekin / (E * netRet);
+      const reqCp = (G - 1) / (K * S * rRatioSq);
+      if (reqCp <= 0) throw 'Required compression factor C_p must be positive.';
+      const reqPpeak = P0 * Math.pow(reqCp, 1 / alpha);
+      res = E / reqPpeak;
+    } else if (t === 'P0') {
+      if (alpha === 0) throw 'Power exponent α cannot be 0 when solving for baseline power P0.';
+      const Ekin = requiredKineticEnergy(m, ve);
+      const G = Ekin / (E * netRet);
+      const reqCp = (G - 1) / (K * S * rRatioSq);
+      if (reqCp <= 0) throw 'Required compression factor C_p must be positive.';
+      res = Ppeak / Math.pow(reqCp, 1 / alpha);
+    } else if (t === 'alpha') {
+      const ratioP = Ppeak / P0;
+      if (ratioP <= 0 || ratioP === 1) throw 'Peak power ratio (E/Δt)/P0 must be positive and not equal to 1 to solve for α.';
+      const Ekin = requiredKineticEnergy(m, ve);
+      const G = Ekin / (E * netRet);
+      const reqCp = (G - 1) / (K * S * rRatioSq);
+      if (reqCp <= 0) throw 'Required compression factor C_p must be positive.';
+      res = Math.log(reqCp) / Math.log(ratioP);
+    } else if (t === 'etac') {
+      const G = 1 + K * S * Cp * rRatioSq;
+      const Ekin = requiredKineticEnergy(m, ve);
+      const denom = E * (1 - etaw) * G;
+      if (denom === 0) throw 'Denominator is zero when solving for collimation efficiency.';
+      res = Ekin / denom;
+    } else if (t === 'etaw') {
+      const G = 1 + K * S * Cp * rRatioSq;
+      const Ekin = requiredKineticEnergy(m, ve);
+      const denom = E * etac * G;
+      if (denom === 0) throw 'Denominator is zero when solving for waste fraction.';
+      res = 1 - Ekin / denom;
+    } else if (t === 'E') {
+      // Solve netRet * [ E + K * S * rRatioSq * (dt * P0)^(-alpha) * E^(1 + alpha) ] = Ekin_req
+      const EkinReq = requiredKineticEnergy(m, ve);
+      const targetTerm = EkinReq / netRet;
+      if (targetTerm <= 0) throw 'Target energy must be positive.';
+      const B = K * S * rRatioSq * Math.pow(1 / (dt * P0), alpha);
+      if (alpha === 0 || B === 0) {
+        res = targetTerm / (1 + B);
+      } else {
+        let lo = 0;
+        let hi = targetTerm;
+        const f = x => x + B * Math.pow(x, 1 + alpha) - targetTerm;
+        while (f(hi) < 0 && hi < 1e35) {
+          lo = hi;
+          hi *= 10;
+        }
+        for (let i = 0; i < 95; i++) {
+          const mid = 0.5 * (lo + hi);
+          if (f(mid) < 0) lo = mid;
+          else hi = mid;
+        }
+        res = 0.5 * (lo + hi);
+      }
+    }
+
+    if (!Number.isFinite(res)) throw 'Calculation produced a non-finite result. Adjust inputs.';
+    state.valuesSI[t] = res;
+  } catch (err) {
+    showError(typeof err === 'string' ? err : 'Invalid parameter combination.');
+  }
+
+  updateDisplays();
+}
+
+function updateDisplays() {
+  syncInputsFromState();
+
+  const s = state.valuesSI;
+  const rRatioSq = Math.pow(s.R / s.R0, 2);
+  const Ppeak = s.E / s.dt;
+  const Cp = Math.pow(Ppeak / s.P0, s.alpha);
+  const G = 1 + s.K * s.S * Cp * rRatioSq;
+  const Eamp = G * s.E;
+
+  document.getElementById('statGain').textContent = formatSmart(G);
+  document.getElementById('statEamp').textContent = formatSIWithPrefix(Eamp, 'J');
+  document.getElementById('stat3Val').textContent = `${formatSIWithPrefix(Ppeak, 'W')} (C_p=${formatSmart(Cp)})`;
+
+  const beta = s.ve / C_LIGHT;
+  if (Math.abs(beta) < 1) {
+    const gamma = 1 / Math.sqrt(1 - beta * beta);
+    const pctC = (beta * 100).toFixed(beta < 0.01 ? 3 : 2);
+    document.getElementById('stat4Val').textContent = `γ = ${gamma.toFixed(gamma < 1.01 ? 6 : 4)} (${pctC}% c)`;
+  } else {
+    document.getElementById('stat4Val').textContent = `β = ${beta.toFixed(3)} (≥ c!)`;
+  }
+
+  // Hero output
+  const tVar = VARS.find(v => v.id === state.target);
+  document.getElementById('heroVarName').textContent = `${tVar.name} (${tVar.symbol.replace(/<[^>]*>/g, '')})`;
+
+  const heroUnitSel = document.getElementById('heroUnitSelect');
+  if (tVar.units.length > 1) {
+    heroUnitSel.style.display = 'inline-block';
+    heroUnitSel.innerHTML = tVar.units.map(u => `<option value="${u.label}" ${u.label === state.selectedUnits[tVar.id] ? 'selected' : ''}>${u.label}</option>`).join('');
+    heroUnitSel.onchange = () => onUnitChange(tVar.id, heroUnitSel.value);
+  } else {
+    heroUnitSel.style.display = 'none';
+  }
+
+  const displayVal = s[tVar.id] / getUnitFactor(tVar.id);
+  const unitLabel = tVar.units.length > 1 ? ` ${state.selectedUnits[tVar.id]}` : '';
+  document.getElementById('heroValue').textContent = `${formatSmart(displayVal)}${unitLabel}`;
+  document.getElementById('heroSub').textContent = `SI Value: ${formatSmart(s[tVar.id])} ${getBaseUnitLabel(tVar.id)}`;
+}
+
+function getBaseUnitLabel(id) {
+  const map = {
+    ve: 'm/s', S: '(dimensionless)', K: '(dimensionless)', m: 'kg',
+    E: 'J', R: 'm', R0: 'm', dt: 's', P0: 'W', alpha: '(dimensionless)',
+    etac: '(fraction)', etaw: '(fraction)'
+  };
+  return map[id] || '';
+}
+
+function onModeToggle(isRel) {
+  state.relativistic = isRel;
+  const badge = document.getElementById('modeBadge');
+  badge.textContent = isRel ? 'RELATIVISTIC' : 'CLASSICAL';
+  badge.style.background = isRel ? 'rgba(246, 224, 118, 0.22)' : 'rgba(126, 226, 210, 0.18)';
+  badge.style.color = isRel ? 'var(--chalk-yellow)' : 'var(--chalk-cyan)';
+  renderEquation();
+  solve();
+}
+
+function setTarget(varId) {
+  state.target = varId;
+  solve();
+}
+
+function onInputEdit(varId, rawStr) {
+  if (varId === state.target) return;
+  const parsed = parseFloat(rawStr);
+  if (!Number.isFinite(parsed)) return;
+  state.valuesSI[varId] = parsed * getUnitFactor(varId);
+  solve();
+}
+
+function onUnitChange(varId, newUnit) {
+  const inp = document.getElementById(`input-${varId}`);
+  if (varId !== state.target) {
+    const currentNum = parseFloat(inp.value);
+    state.selectedUnits[varId] = newUnit;
+    if (Number.isFinite(currentNum)) {
+      state.valuesSI[varId] = currentNum * getUnitFactor(varId);
+    }
+  } else {
+    state.selectedUnits[varId] = newUnit;
+  }
+  solve();
+}
+
+function applyPreset(name) {
+  state.valuesSI.m = 0.3;
+  state.selectedUnits.m = 'g';
+  state.valuesSI.E = 1e6;
+  state.selectedUnits.E = 'MJ';
+  state.valuesSI.K = 0.999;
+  state.valuesSI.R0 = 0.01;
+  state.selectedUnits.R0 = 'cm';
+  state.valuesSI.etac = 0.90;
+  state.selectedUnits.etac = 'frac';
+  state.valuesSI.etaw = 0.0001;
+  state.selectedUnits.etaw = '%';
+  state.valuesSI.P0 = 1e12;
+  state.selectedUnits.P0 = 'TW';
+  state.valuesSI.alpha = 0.5;
+  state.valuesSI.dt = 1e-6;
+  state.selectedUnits.dt = 'µs';
+
+  if (name === 'baseline') {
+    state.valuesSI.ve = 1e6;
+    state.selectedUnits.ve = 'km/s';
+    state.valuesSI.R = 0.03;
+    state.selectedUnits.R = 'cm';
+    state.target = 'S';
+  } else if (name === 'sphere') {
+    state.valuesSI.ve = 1e6;
+    state.selectedUnits.ve = 'km/s';
+    state.valuesSI.R = 0.015549;
+    state.selectedUnits.R = 'cm';
+    state.target = 'S';
+  } else if (name === 'relativistic') {
+    state.relativistic = true;
+    document.getElementById('relCheckbox').checked = true;
+    onModeToggle(true);
+    state.valuesSI.ve = 0.50 * C_LIGHT;
+    state.selectedUnits.ve = '% c';
+    state.valuesSI.R = 0.015549;
+    state.selectedUnits.R = 'cm';
+    state.target = 'S';
+  }
+  renderEquation();
+  solve();
+}
+
+renderEquation();
+buildCards();
+solve();
+</script>
+</body>
+</html>

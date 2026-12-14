@@ -1,0 +1,1496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Interstellar Burn–Coast–Brake Mission Blackboard Solver</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400;1,600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --slate-bg: #151c19;
+    --slate-surface: #1b2420;
+    --slate-card: #212c27;
+    --slate-border: #32423b;
+    --chalk-white: #f2f4ef;
+    --chalk-dim: #b4c0b9;
+    --chalk-muted: #7e8f86;
+    --chalk-yellow: #f6e076;
+    --chalk-cyan: #7ee2d2;
+    --chalk-coral: #f29a85;
+    --chalk-green: #9be39b;
+    --wood-frame: #4a3525;
+    --wood-highlight: #684c36;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    padding: 24px 16px 48px;
+    background: radial-gradient(circle at 50% 0%, #242e29 0%, #101513 100%);
+    color: var(--chalk-white);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    min-height: 100vh;
+  }
+
+  .board-frame {
+    max-width: 1120px;
+    margin: 0 auto;
+    background: var(--slate-bg);
+    border: 10px solid var(--wood-frame);
+    box-shadow:
+      0 0 0 2px var(--wood-highlight),
+      0 24px 60px rgba(0, 0, 0, 0.65),
+      inset 0 0 80px rgba(0, 0, 0, 0.55);
+    border-radius: 14px;
+    padding: 28px 28px 34px;
+    position: relative;
+    background-image:
+      radial-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 0),
+      radial-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 0);
+    background-size: 32px 32px;
+    background-position: 0 0, 16px 16px;
+  }
+
+  .chalk-tray {
+    position: absolute;
+    bottom: -18px;
+    left: 5%;
+    right: 5%;
+    height: 12px;
+    background: linear-gradient(180deg, var(--wood-highlight), var(--wood-frame));
+    border-radius: 0 0 8px 8px;
+    box-shadow: 0 6px 14px rgba(0,0,0,0.6);
+  }
+
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 14px;
+    border-bottom: 1px dashed rgba(242, 244, 239, 0.2);
+    padding-bottom: 14px;
+    margin-bottom: 22px;
+  }
+
+  .lecture-title {
+    font-family: 'Caveat', cursive;
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--chalk-white);
+    letter-spacing: 0.4px;
+    margin: 0;
+    text-shadow: 0 0 8px rgba(242, 244, 239, 0.25);
+  }
+
+  .lecture-subtitle {
+    font-size: 0.85rem;
+    color: var(--chalk-dim);
+    margin: 2px 0 0;
+  }
+
+  .header-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .rel-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    background: rgba(12, 17, 15, 0.65);
+    border: 1.5px solid rgba(126, 226, 210, 0.35);
+    padding: 6px 13px;
+    border-radius: 999px;
+    cursor: pointer;
+    user-select: none;
+    transition: all 0.18s ease;
+  }
+
+  .rel-toggle:hover {
+    border-color: var(--chalk-cyan);
+    background: rgba(126, 226, 210, 0.1);
+  }
+
+  .rel-toggle input[type="checkbox"] {
+    accent-color: var(--chalk-cyan);
+    width: 15px;
+    height: 15px;
+    cursor: pointer;
+    margin: 0;
+  }
+
+  .rel-toggle-label {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--chalk-white);
+  }
+
+  .rel-badge {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem;
+    padding: 2px 6px;
+    border-radius: 5px;
+    background: rgba(126, 226, 210, 0.18);
+    color: var(--chalk-cyan);
+  }
+
+  .presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+  }
+
+  .preset-btn {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(242, 244, 239, 0.22);
+    color: var(--chalk-dim);
+    padding: 6px 11px;
+    border-radius: 999px;
+    font-size: 0.76rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .preset-btn:hover {
+    background: rgba(126, 226, 210, 0.14);
+    border-color: var(--chalk-cyan);
+    color: var(--chalk-white);
+  }
+
+  /* Equation Display */
+  .equation-banner {
+    background: rgba(14, 19, 17, 0.65);
+    border: 1.5px dashed rgba(242, 244, 239, 0.26);
+    border-radius: 12px;
+    padding: 18px 18px;
+    margin-bottom: 22px;
+    overflow-x: auto;
+    text-align: center;
+    box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.45);
+  }
+
+  .eq-stack {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .math-eq {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'STIX Two Text', 'Times New Roman', serif;
+    font-size: clamp(1.05rem, 2.05vw, 1.48rem);
+    color: var(--chalk-white);
+    white-space: nowrap;
+    gap: 8px;
+    text-shadow: 0 0 10px rgba(242, 244, 239, 0.2);
+  }
+
+  .math-eq.secondary-eq {
+    font-size: clamp(0.95rem, 1.75vw, 1.24rem);
+    color: var(--chalk-dim);
+    padding-top: 9px;
+    border-top: 1px dotted rgba(242, 244, 239, 0.18);
+  }
+
+  .var-tok {
+    cursor: pointer;
+    padding: 2px 5px;
+    border-radius: 6px;
+    transition: all 0.15s ease;
+    border-bottom: 1.5px dotted transparent;
+  }
+
+  .var-tok:hover {
+    background: rgba(255, 255, 255, 0.08);
+    border-bottom-color: var(--chalk-dim);
+  }
+
+  .var-tok.is-target {
+    color: var(--chalk-yellow);
+    background: rgba(246, 224, 118, 0.14);
+    border-bottom: 1.5px solid var(--chalk-yellow);
+    text-shadow: 0 0 12px rgba(246, 224, 118, 0.45);
+  }
+
+  .var-tok i { font-style: italic; }
+  .var-tok sub { font-size: 0.68em; vertical-align: sub; }
+
+  .frac {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    vertical-align: middle;
+    line-height: 1.15;
+  }
+
+  .frac-num {
+    padding: 0 6px 3px;
+    border-bottom: 1.4px solid currentColor;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .frac-den {
+    padding: 3px 6px 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .paren-tall {
+    font-size: 1.6em;
+    line-height: 1;
+    font-weight: 300;
+  }
+
+  .rel-term {
+    color: var(--chalk-cyan);
+  }
+
+  .eq-hint {
+    margin-top: 10px;
+    font-size: 0.77rem;
+    color: var(--chalk-muted);
+  }
+
+  .error-banner {
+    background: rgba(242, 154, 133, 0.14);
+    border: 1px solid var(--chalk-coral);
+    color: var(--chalk-coral);
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    margin-bottom: 18px;
+    display: none;
+  }
+
+  /* Solved Output Hero + Flight Telemetry */
+  .result-strip {
+    display: grid;
+    grid-template-columns: 1.25fr 1.25fr;
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+
+  @media (max-width: 860px) {
+    .result-strip { grid-template-columns: 1fr; }
+  }
+
+  .hero-output {
+    background: linear-gradient(135deg, rgba(246, 224, 118, 0.11), rgba(126, 226, 210, 0.06));
+    border: 1.5px solid rgba(246, 224, 118, 0.45);
+    border-radius: 12px;
+    padding: 16px 20px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .hero-label {
+    font-size: 0.76rem;
+    text-transform: uppercase;
+    letter-spacing: 0.9px;
+    color: var(--chalk-yellow);
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .hero-value-row {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 6px;
+  }
+
+  .hero-value {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: clamp(1.45rem, 3vw, 2.05rem);
+    font-weight: 600;
+    color: var(--chalk-white);
+  }
+
+  .hero-unit-select {
+    background: rgba(0, 0, 0, 0.35);
+    border: 1px solid rgba(246, 224, 118, 0.4);
+    color: var(--chalk-yellow);
+    border-radius: 6px;
+    padding: 4px 8px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.85rem;
+    cursor: pointer;
+  }
+
+  .hero-sub {
+    margin-top: 6px;
+    font-size: 0.82rem;
+    color: var(--chalk-dim);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .derived-metrics {
+    background: var(--slate-card);
+    border: 1px solid var(--slate-border);
+    border-radius: 12px;
+    padding: 14px 18px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px 14px;
+  }
+
+  .metric-item {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .metric-name {
+    font-size: 0.69rem;
+    color: var(--chalk-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .metric-val {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.88rem;
+    color: var(--chalk-cyan);
+    font-weight: 500;
+    margin-top: 2px;
+  }
+
+  .metric-val.warn { color: var(--chalk-coral); }
+  .metric-val.highlight { color: var(--chalk-yellow); }
+
+  /* 3-Phase Flight Breakdown Bar & Cards */
+  .flight-phases {
+    background: rgba(14, 19, 17, 0.55);
+    border: 1px solid var(--slate-border);
+    border-radius: 12px;
+    padding: 16px 18px;
+    margin-bottom: 24px;
+  }
+
+  .phases-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .phases-title {
+    font-family: 'Caveat', cursive;
+    font-size: 1.4rem;
+    color: var(--chalk-cyan);
+    margin: 0;
+  }
+
+  .phase-bar-track {
+    width: 100%;
+    height: 12px;
+    background: rgba(0, 0, 0, 0.45);
+    border-radius: 999px;
+    overflow: hidden;
+    display: flex;
+    margin-bottom: 14px;
+    border: 1px solid rgba(242, 244, 239, 0.14);
+  }
+
+  .seg-accel { background: var(--chalk-cyan); transition: width 0.25s ease; }
+  .seg-coast { background: #4c665b; transition: width 0.25s ease; }
+  .seg-decel { background: var(--chalk-coral); transition: width 0.25s ease; }
+
+  .phases-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+  }
+
+  @media (max-width: 900px) {
+    .phases-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 520px) {
+    .phases-grid { grid-template-columns: 1fr; }
+  }
+
+  .phase-box {
+    background: var(--slate-card);
+    border: 1px solid var(--slate-border);
+    border-radius: 9px;
+    padding: 11px 13px;
+  }
+
+  .phase-box.decel-box {
+    border-color: rgba(242, 154, 133, 0.45);
+    background: linear-gradient(160deg, rgba(242, 154, 133, 0.08), rgba(33, 44, 39, 0.95));
+  }
+
+  .phase-tag {
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+
+  .phase-main {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 1.02rem;
+    font-weight: 600;
+    color: var(--chalk-white);
+    margin-top: 5px;
+  }
+
+  .phase-detail {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.74rem;
+    color: var(--chalk-dim);
+    margin-top: 3px;
+    line-height: 1.35;
+  }
+
+  /* Input Cards Grid */
+  .section-heading {
+    font-family: 'Caveat', cursive;
+    font-size: 1.45rem;
+    color: var(--chalk-cyan);
+    margin: 0 0 12px;
+    letter-spacing: 0.3px;
+  }
+
+  .grid-inputs {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(228px, 1fr));
+    gap: 14px;
+  }
+
+  .var-card {
+    background: var(--slate-card);
+    border: 1.5px solid var(--slate-border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    transition: all 0.18s ease;
+    position: relative;
+  }
+
+  .var-card:hover {
+    border-color: rgba(126, 226, 210, 0.45);
+  }
+
+  .var-card.solved-card {
+    background: linear-gradient(160deg, rgba(246, 224, 118, 0.14), rgba(33, 44, 39, 0.95));
+    border-color: var(--chalk-yellow);
+    box-shadow: 0 0 18px rgba(246, 224, 118, 0.14);
+  }
+
+  .card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+    gap: 6px;
+  }
+
+  .var-title {
+    display: flex;
+    align-items: baseline;
+    gap: 7px;
+  }
+
+  .var-sym {
+    font-family: 'STIX Two Text', serif;
+    font-size: 1.15rem;
+    font-weight: 600;
+    color: var(--chalk-white);
+  }
+
+  .solved-card .var-sym {
+    color: var(--chalk-yellow);
+  }
+
+  .var-name {
+    font-size: 0.78rem;
+    color: var(--chalk-dim);
+    font-weight: 500;
+  }
+
+  .solve-btn {
+    font-size: 0.68rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    border: 1px solid rgba(242, 244, 239, 0.25);
+    background: rgba(0, 0, 0, 0.25);
+    color: var(--chalk-dim);
+    cursor: pointer;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+  }
+
+  .solve-btn:hover {
+    border-color: var(--chalk-yellow);
+    color: var(--chalk-yellow);
+  }
+
+  .solved-card .solve-btn {
+    background: var(--chalk-yellow);
+    color: #151c19;
+    border-color: var(--chalk-yellow);
+    cursor: default;
+  }
+
+  .input-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .val-input {
+    width: 100%;
+    min-width: 0;
+    background: rgba(12, 17, 15, 0.7);
+    border: 1px solid rgba(242, 244, 239, 0.18);
+    border-radius: 6px;
+    padding: 7px 9px;
+    color: var(--chalk-white);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.9rem;
+    outline: none;
+    transition: border-color 0.15s ease;
+  }
+
+  .val-input:focus {
+    border-color: var(--chalk-cyan);
+  }
+
+  .solved-card .val-input {
+    background: rgba(246, 224, 118, 0.08);
+    border-color: rgba(246, 224, 118, 0.5);
+    color: var(--chalk-yellow);
+    font-weight: 600;
+  }
+
+  .unit-select, .unit-badge {
+    background: rgba(12, 17, 15, 0.55);
+    border: 1px solid rgba(242, 244, 239, 0.16);
+    border-radius: 6px;
+    padding: 7px 6px;
+    color: var(--chalk-dim);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.76rem;
+    flex-shrink: 0;
+  }
+
+  .unit-select { cursor: pointer; }
+  .unit-select:focus { border-color: var(--chalk-cyan); outline: none; }
+
+  .card-note {
+    margin-top: 6px;
+    font-size: 0.71rem;
+    color: var(--chalk-muted);
+    line-height: 1.3;
+  }
+</style>
+</head>
+<body>
+
+<div class="board-frame">
+  <header>
+    <div>
+      <h1 class="lecture-title">Interstellar Burn–Coast–Brake Mission Blackboard</h1>
+      <p class="lecture-subtitle">Single-stage autophagic tank solver &bull; Click <strong>Solve</strong> on any parameter (or symbol) to calculate &amp; simulate all 3 phases.</p>
+    </div>
+    <div class="header-controls">
+      <label class="rel-toggle" title="Toggle between Classical Tsiolkovsky kinematics and Relativistic Ackeret / Lorentz kinematics">
+        <input type="checkbox" id="relCheckbox" onchange="onModeToggle(this.checked)" />
+        <span class="rel-toggle-label">Relativistic Mode</span>
+        <span class="rel-badge" id="modeBadge">CLASSICAL</span>
+      </label>
+
+      <div class="presets">
+        <button class="preset-btn" onclick="applyPreset('auto200t')">200 t Dry (100 kt Wet)</button>
+        <button class="preset-btn" onclick="applyPreset('auto100t')">100 t Dry (50 kt Wet)</button>
+        <button class="preset-btn" onclick="applyPreset('solveVe100')">Solve v_e (100 yr)</button>
+        <button class="preset-btn" onclick="applyPreset('solveMr')">Solve R_m (120 yr)</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Chalkboard Master Equations -->
+  <div class="equation-banner">
+    <div class="eq-stack" id="eqDisplay"></div>
+    <div class="eq-hint">Single-stage autophagic Burn–Coast–Brake rendezvous (&Delta;v<sub>total</sub> = 2 &middot; v<sub>cruise</sub>) &bull; Edit any box directly or click <strong>Solve</strong> to pick the unknown</div>
+  </div>
+
+  <div class="error-banner" id="errorBanner"></div>
+
+  <!-- Solved Output & Live Telemetry -->
+  <div class="result-strip">
+    <div class="hero-output">
+      <div class="hero-label">
+        <span>Solved Output &bull;</span>
+        <span id="heroVarName">Mission Timeframe (T)</span>
+      </div>
+      <div class="hero-value-row">
+        <div class="hero-value" id="heroValue">123.51 yr</div>
+        <select class="hero-unit-select" id="heroUnitSelect" style="display:none;"></select>
+      </div>
+      <div class="hero-sub" id="heroSub">Rendezvous &Delta;v: 15.54 % c &bull; Cruise Speed: 7.77 % c</div>
+    </div>
+
+    <div class="derived-metrics">
+      <div class="metric-item">
+        <span class="metric-name">Wet / Propellant Mass (m_wet)</span>
+        <span class="metric-val highlight" id="statWetMass">100.00 kt (1.00e8 kg)</span>
+      </div>
+      <div class="metric-item">
+        <span class="metric-name">Initial Launch Mass (m_0)</span>
+        <span class="metric-val" id="statInitMass">100.20 kt (1.002e8 kg)</span>
+      </div>
+      <div class="metric-item">
+        <span class="metric-name">Rendezvous &Delta;v / Cruise Speed</span>
+        <span class="metric-val" id="statDeltaV">15.54 % c / 7.77 % c</span>
+      </div>
+      <div class="metric-item">
+        <span class="metric-name">Total Burn Time (Accel + Brake)</span>
+        <span class="metric-val" id="statBurnTime">31.69 yr (30.33 + 1.36 yr)</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3-Phase Trajectory & Deceleration G-Force Panel -->
+  <div class="flight-phases">
+    <div class="phases-header">
+      <h2 class="phases-title">3-Phase Trajectory &amp; Deceleration G-Force Profile</h2>
+      <span style="font-size:0.75rem; color:var(--chalk-dim); font-family:'JetBrains Mono', monospace;" id="phaseRatioSummary">Accel: 13.45% | Coast: 85.79% | Brake: 0.76%</span>
+    </div>
+
+    <div class="phase-bar-track">
+      <div class="seg-accel" id="barAccel" style="width: 13%;"></div>
+      <div class="seg-coast" id="barCoast" style="width: 85%;"></div>
+      <div class="seg-decel" id="barDecel" style="width: 2%;"></div>
+    </div>
+
+    <div class="phases-grid">
+      <div class="phase-box">
+        <div class="phase-tag" style="color: var(--chalk-cyan);"><span class="dot" style="background: var(--chalk-cyan);"></span>1. Acceleration Burn</div>
+        <div class="phase-main" id="distAccel">1.057 ly</div>
+        <div class="phase-detail" id="detailAccel">Burn: 30.33 yr | Mass: 100.2 &rarr; 4.48 kt</div>
+      </div>
+
+      <div class="phase-box">
+        <div class="phase-tag" style="color: var(--chalk-dim);"><span class="dot" style="background: #6c8a7d;"></span>2. Coast Phase</div>
+        <div class="phase-main" id="distCoast">6.743 ly</div>
+        <div class="phase-detail" id="detailCoast">Duration: 91.82 yr @ 7.77 % c</div>
+      </div>
+
+      <div class="phase-box">
+        <div class="phase-tag" style="color: var(--chalk-coral);"><span class="dot" style="background: var(--chalk-coral);"></span>3. Deceleration Brake</div>
+        <div class="phase-main" id="distDecel">0.060 ly</div>
+        <div class="phase-detail" id="detailDecel">Burn: 1.36 yr | Mass: 4.48 &rarr; 0.20 kt</div>
+      </div>
+
+      <div class="phase-box decel-box">
+        <div class="phase-tag" style="color: var(--chalk-yellow);"><span class="dot" style="background: var(--chalk-yellow);"></span>Peak Brake G-Force</div>
+        <div class="phase-main" id="maxGForce" style="color: var(--chalk-yellow);">0.382 g</div>
+        <div class="phase-detail" id="maxGWindow">At end of brake burn (m &rarr; 200 t)<br/>&ge;95% peak G for 1.22 days</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Parameter Grid -->
+  <h2 class="section-heading">Mission &amp; Autophagic Propulsion Parameters (Edit Any Box Directly or Click Solve)</h2>
+  <div class="grid-inputs" id="cardsContainer"></div>
+
+  <div class="chalk-tray"></div>
+</div>
+
+<script>
+const C_LIGHT = 299792458; // m/s
+const G_STD = 9.80665; // m/s^2 (1 standard g)
+const JULIAN_YEAR = 365.25 * 86400; // 31,557,600 s
+const LIGHT_YEAR = C_LIGHT * JULIAN_YEAR; // 9.4607304725808e15 m
+const AU = 149597870700; // m
+
+const VARS = [
+  {
+    id: 've',
+    symbol: '<i>v</i><sub>e</sub>',
+    name: 'Exhaust Velocity',
+    note: 'Effective jet speed (default 2.5% c)',
+    units: [
+      { label: '% c', factor: C_LIGHT / 100 },
+      { label: 'km/s', factor: 1e3 },
+      { label: 'm/s', factor: 1 },
+      { label: 'c', factor: C_LIGHT }
+    ],
+    defaultUnit: '% c',
+    defaultSI: 0.025 * C_LIGHT
+  },
+  {
+    id: 'D',
+    symbol: '<i>D</i>',
+    name: 'Total Distance',
+    note: 'Target star distance (default 7.86 ly)',
+    units: [
+      { label: 'ly', factor: LIGHT_YEAR },
+      { label: 'AU', factor: AU },
+      { label: 'km', factor: 1e3 }
+    ],
+    defaultUnit: 'ly',
+    defaultSI: 7.86 * LIGHT_YEAR
+  },
+  {
+    id: 'T',
+    symbol: '<i>T</i>',
+    name: 'Mission Timeframe',
+    note: 'Total transit time burn + coast + brake',
+    units: [
+      { label: 'yr', factor: JULIAN_YEAR },
+      { label: 'days', factor: 86400 },
+      { label: 's', factor: 1 }
+    ],
+    defaultUnit: 'yr',
+    defaultSI: 123.51 * JULIAN_YEAR
+  },
+  {
+    id: 'mr',
+    symbol: '<i>R</i><sub>m</sub>',
+    name: 'Mass Ratio (m_0 / m_dry)',
+    note: 'Autophagic tank ratio (default 501 → 100 kt wet / 200 t dry)',
+    units: [{ label: '—', factor: 1 }],
+    defaultUnit: '—',
+    defaultSI: 501
+  },
+  {
+    id: 'mwet',
+    symbol: '<i>m</i><sub>wet</sub>',
+    name: 'Wet / Propellant Mass',
+    note: 'Solved from dry mass: m_wet = m_dry · (R_m − 1)',
+    units: [
+      { label: 'kt', factor: 1e6 },
+      { label: 't', factor: 1e3 },
+      { label: 'kg', factor: 1 }
+    ],
+    defaultUnit: 'kt',
+    defaultSI: 100e6
+  },
+  {
+    id: 'mdry',
+    symbol: '<i>m</i><sub>dry</sub>',
+    name: 'Final Dry Mass',
+    note: 'Primary ship dry mass (default 200 t → 100 kt wet at R_m = 501)',
+    units: [
+      { label: 't', factor: 1e3 },
+      { label: 'kt', factor: 1e6 },
+      { label: 'kg', factor: 1 }
+    ],
+    defaultUnit: 't',
+    defaultSI: 200e3
+  },
+  {
+    id: 'mdot',
+    symbol: '<i>m&#775;</i>',
+    name: 'Mass Flow Rate',
+    note: 'Propellant burn rate (default 300 g/s)',
+    units: [
+      { label: 'g/s', factor: 1e-3 },
+      { label: 'kg/s', factor: 1 },
+      { label: 't/day', factor: 1e3 / 86400 }
+    ],
+    defaultUnit: 'g/s',
+    defaultSI: 0.3
+  }
+];
+
+const state = {
+  relativistic: false,
+  target: 'T',
+  lastEdited: null,
+  valuesSI: {},
+  selectedUnits: {}
+};
+
+VARS.forEach(v => {
+  state.valuesSI[v.id] = v.defaultSI;
+  state.selectedUnits[v.id] = v.defaultUnit;
+});
+// Ensure exact consistency on startup: solve mwet from mdry and mr
+state.valuesSI.mwet = state.valuesSI.mdry * (state.valuesSI.mr - 1);
+
+function renderEquation() {
+  const eqEl = document.getElementById('eqDisplay');
+
+  if (!state.relativistic) {
+    eqEl.innerHTML = `
+      <div class="math-eq">
+        <span>&Delta;<i>v</i><sub>total</sub></span>
+        <span>=</span>
+        <span class="var-tok" data-var="ve" title="Click to solve for Exhaust Velocity"><i>v</i><sub>e</sub></span>
+        <span>ln</span>
+        <span class="paren-tall">(</span>
+        <span class="var-tok" data-var="mr" title="Click to solve for Mass Ratio"><i>R</i><sub>m</sub></span>
+        <span class="paren-tall">)</span>
+        <span>=</span>
+        <span>2 <i>v</i><sub>cruise</sub></span>
+      </div>
+      <div class="math-eq secondary-eq">
+        <span class="var-tok" data-var="D" title="Click to solve for Total Distance"><i>D</i></span>
+        <span>=</span>
+        <span><i>D</i><sub>accel</sub> + <i>D</i><sub>coast</sub> + <i>D</i><sub>brake</sub></span>
+        <span>,</span>
+        <span style="margin-left:8px;"><span class="var-tok" data-var="mwet" title="Click to solve for Wet Mass"><i>m</i><sub>wet</sub></span> =</span>
+        <span class="var-tok" data-var="mdry" title="Click to solve for Dry Mass"><i>m</i><sub>dry</sub></span>
+        <span>(<span class="var-tok" data-var="mr" title="Click to solve for Mass Ratio"><i>R</i><sub>m</sub></span> &minus; 1)</span>
+        <span>,</span>
+        <span style="margin-left:8px;"><i>a</i><sub>max,brake</sub> =</span>
+        <span class="frac">
+          <span class="frac-num">
+            <span class="var-tok" data-var="mdot" title="Click to solve for Mass Flow Rate"><i>m&#775;</i></span>
+            <span class="var-tok" data-var="ve" title="Click to solve for Exhaust Velocity"><i>v</i><sub>e</sub></span>
+          </span>
+          <span class="frac-den">
+            <span class="var-tok" data-var="mdry" title="Click to solve for Dry Mass"><i>m</i><sub>dry</sub></span>
+          </span>
+        </span>
+      </div>
+    `;
+  } else {
+    eqEl.innerHTML = `
+      <div class="math-eq">
+        <span>&Delta;&phi;<sub>total</sub></span>
+        <span>=</span>
+        <span class="frac">
+          <span class="frac-num">
+            <span class="var-tok" data-var="ve" title="Click to solve for Exhaust Velocity"><i>v</i><sub>e</sub></span>
+          </span>
+          <span class="frac-den">
+            <span class="rel-term"><i>c</i></span>
+          </span>
+        </span>
+        <span>ln</span>
+        <span class="paren-tall">(</span>
+        <span class="var-tok" data-var="mr" title="Click to solve for Mass Ratio"><i>R</i><sub>m</sub></span>
+        <span class="paren-tall">)</span>
+        <span>=</span>
+        <span class="rel-term">2 tanh<sup>&minus;1</sup>(<i>v</i><sub>cruise</sub> / <i>c</i>)</span>
+      </div>
+      <div class="math-eq secondary-eq">
+        <span class="var-tok" data-var="D" title="Click to solve for Total Distance"><i>D</i></span>
+        <span>=</span>
+        <span><i>D</i><sub>accel</sub> + <i>D</i><sub>coast</sub> + <i>D</i><sub>brake</sub></span>
+        <span>,</span>
+        <span style="margin-left:8px;"><span class="var-tok" data-var="mwet" title="Click to solve for Wet Mass"><i>m</i><sub>wet</sub></span> =</span>
+        <span class="var-tok" data-var="mdry" title="Click to solve for Dry Mass"><i>m</i><sub>dry</sub></span>
+        <span>(<span class="var-tok" data-var="mr" title="Click to solve for Mass Ratio"><i>R</i><sub>m</sub></span> &minus; 1)</span>
+        <span>,</span>
+        <span style="margin-left:8px;"><i>g</i><sub>proper,max</sub> =</span>
+        <span class="frac">
+          <span class="frac-num">
+            <span class="var-tok" data-var="mdot" title="Click to solve for Mass Flow Rate"><i>m&#775;</i></span>
+            <span class="var-tok" data-var="ve" title="Click to solve for Exhaust Velocity"><i>v</i><sub>e</sub></span>
+          </span>
+          <span class="frac-den">
+            <span class="var-tok" data-var="mdry" title="Click to solve for Dry Mass"><i>m</i><sub>dry</sub></span>
+          </span>
+        </span>
+      </div>
+    `;
+  }
+
+  eqEl.querySelectorAll('.var-tok').forEach(tok => {
+    tok.addEventListener('click', () => setTarget(tok.dataset.var));
+  });
+}
+
+function formatSmart(num) {
+  if (!Number.isFinite(num)) return 'Invalid';
+  if (num === 0) return '0';
+  const abs = Math.abs(num);
+  if (abs >= 1e6 || (abs > 0 && abs < 1e-3)) {
+    const exp = Math.floor(Math.log10(abs));
+    const mant = num / Math.pow(10, exp);
+    return `${mant.toFixed(4)} × 10^${exp}`;
+  }
+  if (abs >= 100) return num.toLocaleString('en-US', { maximumFractionDigits: 2 });
+  if (abs >= 1) return num.toLocaleString('en-US', { maximumFractionDigits: 4 });
+  return num.toPrecision(4);
+}
+
+function formatInputNum(num) {
+  if (!Number.isFinite(num)) return '';
+  if (num === 0) return '0';
+  const abs = Math.abs(num);
+  if (abs >= 1e7 || (abs > 0 && abs < 1e-4)) {
+    return num.toExponential(4);
+  }
+  return parseFloat(num.toPrecision(6)).toString();
+}
+
+function formatDuration(sec) {
+  if (!Number.isFinite(sec) || sec < 0) return 'Invalid';
+  if (sec < 120) return `${sec.toFixed(1)} sec`;
+  if (sec < 7200) return `${(sec / 60).toFixed(2)} min`;
+  if (sec < 172800) return `${(sec / 3600).toFixed(2)} hr`;
+  if (sec < JULIAN_YEAR * 1.5) return `${(sec / 86400).toFixed(2)} days`;
+  return `${(sec / JULIAN_YEAR).toFixed(2)} yr`;
+}
+
+/**
+ * Exact trajectory physics for a single-stage autophagic Burn -> Coast -> Brake rendezvous mission.
+ */
+function simulateTrajectory(ve, T, mr, mdry, mdot, isRel) {
+  if (mr <= 1) throw 'Mass ratio R_m must be strictly greater than 1.';
+  if (mdry <= 0) throw 'Dry mass m_dry must be greater than 0.';
+  if (mdot <= 0) throw 'Mass flow rate ṁ must be greater than 0.';
+  if (ve <= 0) throw 'Exhaust velocity v_e must be greater than 0.';
+  if (isRel && ve >= C_LIGHT) throw 'In Relativistic Mode, exhaust velocity v_e must be less than c.';
+
+  const m0 = mdry * mr;
+  const mwet = m0 - mdry;
+  const sqrtMR = Math.sqrt(mr);
+  const mMid = mdry * sqrtMR; // Equal Δv split: m0/mMid = mMid/mdry = sqrt(mr)
+
+  const tAccel = (m0 - mMid) / mdot;
+  const tDecel = (mMid - mdry) / mdot;
+  const tBurnTotal = tAccel + tDecel;
+  const tCoast = T - tBurnTotal;
+
+  if (tCoast < 0) {
+    throw `Total burn time (${(tBurnTotal / JULIAN_YEAR).toFixed(2)} yr) exceeds Mission Timeframe T (${(T / JULIAN_YEAR).toFixed(2)} yr). Increase T, increase ṁ, or lower Mass Ratio.`;
+  }
+
+  let vCruise = 0;
+  let dvTotal = 0;
+  let dAccel = 0;
+  let dCoast = 0;
+  let dDecel = 0;
+
+  if (!isRel) {
+    vCruise = ve * Math.log(sqrtMR);
+    dvTotal = 2 * vCruise;
+
+    dAccel = (ve / mdot) * (m0 - mMid * (1 + Math.log(sqrtMR)));
+    dDecel = (ve / mdot) * (mMid * Math.log(sqrtMR) - (mMid - mdry));
+    dCoast = vCruise * tCoast;
+  } else {
+    const k = ve / C_LIGHT;
+    const phiCruise = k * Math.log(sqrtMR);
+    vCruise = C_LIGHT * Math.tanh(phiCruise);
+    dvTotal = 2 * vCruise;
+
+    const intSinhAccel = (m) => {
+      const u = m / m0;
+      const term1 = (1 - Math.pow(u, 1 - k)) / (1 - k);
+      const term2 = (1 - Math.pow(u, 1 + k)) / (1 + k);
+      return 0.5 * m0 * (term1 - term2);
+    };
+
+    const intCoshAccel = (m) => {
+      const u = m / m0;
+      const term1 = (1 - Math.pow(u, 1 - k)) / (1 - k);
+      const term2 = (1 - Math.pow(u, 1 + k)) / (1 + k);
+      return 0.5 * m0 * (term1 + term2);
+    };
+
+    const tAccelCoord = intCoshAccel(mMid) / mdot;
+    dAccel = (C_LIGHT / mdot) * intSinhAccel(mMid);
+
+    const intSinhDecel = () => {
+      const u = mMid / mdry;
+      const term1 = (Math.pow(u, 1 + k) - 1) / (1 + k);
+      const term2 = (Math.pow(u, 1 - k) - 1) / (1 - k);
+      return 0.5 * mdry * (term1 - term2);
+    };
+
+    const intCoshDecel = () => {
+      const u = mMid / mdry;
+      const term1 = (Math.pow(u, 1 + k) - 1) / (1 + k);
+      const term2 = (Math.pow(u, 1 - k) - 1) / (1 - k);
+      return 0.5 * mdry * (term1 + term2);
+    };
+
+    const tDecelCoord = intCoshDecel() / mdot;
+    dDecel = (C_LIGHT / mdot) * intSinhDecel();
+
+    const tCoastCoord = T - tAccelCoord - tDecelCoord;
+    if (tCoastCoord < 0) {
+      throw `Relativistic coordinate burn time (${((tAccelCoord + tDecelCoord) / JULIAN_YEAR).toFixed(2)} yr) exceeds Mission Timeframe T.`;
+    }
+    dCoast = vCruise * tCoastCoord;
+
+    const m95Rel = Math.min(mMid, mdry / 0.95);
+    return {
+      m0, mwet, mMid,
+      tAccel: tAccelCoord,
+      tDecel: tDecelCoord,
+      tBurnTotal: tAccelCoord + tDecelCoord,
+      tCoast: tCoastCoord,
+      vCruise,
+      dvTotal,
+      dAccel,
+      dCoast,
+      dDecel,
+      dTotal: dAccel + dCoast + dDecel,
+      maxDecelG: (mdot * ve) / (mdry * G_STD),
+      minDecelG: (mdot * ve) / (mMid * G_STD),
+      peakGDuration95: (m95Rel - mdry) / mdot
+    };
+  }
+
+  const thrust = mdot * ve;
+  const maxDecelG = thrust / (mdry * G_STD);
+  const minDecelG = thrust / (mMid * G_STD);
+
+  const m95 = Math.min(mMid, mdry / 0.95);
+  const peakGDuration95 = (m95 - mdry) / mdot;
+
+  return {
+    m0, mwet, mMid,
+    tAccel, tDecel, tBurnTotal, tCoast,
+    vCruise, dvTotal,
+    dAccel, dCoast, dDecel,
+    dTotal: dAccel + dCoast + dDecel,
+    maxDecelG,
+    minDecelG,
+    peakGDuration95
+  };
+}
+
+function buildCards() {
+  const container = document.getElementById('cardsContainer');
+  container.innerHTML = '';
+
+  VARS.forEach(v => {
+    const card = document.createElement('div');
+    card.className = 'var-card';
+    card.id = `card-${v.id}`;
+
+    const unitControl = v.units.length > 1
+      ? `<select class="unit-select" id="unit-${v.id}" onchange="onUnitChange('${v.id}', this.value)">
+          ${v.units.map(u => `<option value="${u.label}" ${u.label === state.selectedUnits[v.id] ? 'selected' : ''}>${u.label}</option>`).join('')}
+         </select>`
+      : `<span class="unit-badge">${v.units[0].label}</span>`;
+
+    card.innerHTML = `
+      <div class="card-top">
+        <div class="var-title">
+          <span class="var-sym">${v.symbol}</span>
+          <span class="var-name">${v.name}</span>
+        </div>
+        <button class="solve-btn" id="btn-${v.id}" onclick="setTarget('${v.id}')">Solve</button>
+      </div>
+      <div class="input-row">
+        <input class="val-input" type="text" id="input-${v.id}" oninput="onInputEdit('${v.id}', this.value)" />
+        ${unitControl}
+      </div>
+      <div class="card-note">${v.note}</div>
+    `;
+    container.appendChild(card);
+  });
+}
+
+function getUnitFactor(varId) {
+  const v = VARS.find(x => x.id === varId);
+  const uLabel = state.selectedUnits[varId];
+  const uObj = v.units.find(u => u.label === uLabel) || v.units[0];
+  return uObj.factor;
+}
+
+function syncInputsFromState() {
+  VARS.forEach(v => {
+    const card = document.getElementById(`card-${v.id}`);
+    const btn = document.getElementById(`btn-${v.id}`);
+    const inp = document.getElementById(`input-${v.id}`);
+    const unitSel = document.getElementById(`unit-${v.id}`);
+    const isTarget = state.target === v.id;
+
+    card.classList.toggle('solved-card', isTarget);
+    btn.textContent = isTarget ? 'Solved' : 'Solve';
+    inp.readOnly = false;
+    if (unitSel) unitSel.value = state.selectedUnits[v.id];
+
+    if (document.activeElement !== inp) {
+      const displayVal = state.valuesSI[v.id] / getUnitFactor(v.id);
+      inp.value = formatInputNum(displayVal);
+    }
+  });
+
+  document.querySelectorAll('.var-tok').forEach(tok => {
+    tok.classList.toggle('is-target', tok.dataset.var === state.target);
+  });
+}
+
+function showError(msg) {
+  const el = document.getElementById('errorBanner');
+  if (!msg) {
+    el.style.display = 'none';
+    el.textContent = '';
+  } else {
+    el.style.display = 'block';
+    el.textContent = msg;
+  }
+}
+
+function solveBisection(fn, lo, hi, tol = 1e-12, maxIter = 110) {
+  let fLo = fn(lo);
+  let fHi = fn(hi);
+  if (!Number.isFinite(fLo) || !Number.isFinite(fHi)) {
+    throw 'Boundary evaluation failed for current parameter range.';
+  }
+  if (fLo * fHi > 0) {
+    throw 'No physical solution exists in the valid range for these inputs (check T, D, or ṁ).';
+  }
+  for (let i = 0; i < maxIter; i++) {
+    const mid = 0.5 * (lo + hi);
+    const fMid = fn(mid);
+    if (Math.abs(fMid) <= tol || Math.abs(hi - lo) / Math.max(1, Math.abs(mid)) < 1e-13) {
+      return mid;
+    }
+    if (fLo * fMid <= 0) {
+      hi = mid;
+      fHi = fMid;
+    } else {
+      lo = mid;
+      fLo = fMid;
+    }
+  }
+  return 0.5 * (lo + hi);
+}
+
+function solve() {
+  showError('');
+  const s = state.valuesSI;
+  const t = state.target;
+  const isRel = state.relativistic;
+
+  const { ve, D, T, mr, mwet, mdry, mdot } = s;
+
+  try {
+    let res = NaN;
+
+    if (t === 'D') {
+      const sim = simulateTrajectory(ve, T, mr, mdry, mdot, isRel);
+      res = sim.dTotal;
+    } else if (t === 've') {
+      if (D <= 0) throw 'Target distance D must be greater than 0.';
+      const lo = 1.0;
+      const hi = isRel ? C_LIGHT * (1 - 1e-9) : 100 * C_LIGHT;
+      res = solveBisection(vTest => {
+        const sim = simulateTrajectory(vTest, T, mr, mdry, mdot, isRel);
+        return sim.dTotal - D;
+      }, lo, hi);
+    } else if (t === 'mr') {
+      if (D <= 0) throw 'Target distance D must be greater than 0.';
+      // Keep mdry fixed -> mwet = mdry * (mrTest - 1), total burn time = mdry * (mrTest - 1) / mdot < T
+      if (mdry <= 0) throw 'Dry mass m_dry must be greater than 0.';
+      const mrMax = 1 + (mdot * T) / mdry - 1e-9;
+      if (mrMax <= 1.0001) {
+        throw `Mass flow rate ṁ or Timeframe T is too small for this dry mass.`;
+      }
+      const lo = 1.0001;
+      res = solveBisection(mrTest => {
+        const sim = simulateTrajectory(ve, T, mrTest, mdry, mdot, isRel);
+        return sim.dTotal - D;
+      }, lo, mrMax);
+      state.valuesSI.mwet = mdry * (res - 1);
+    } else if (t === 'mwet') {
+      if (D <= 0) throw 'Target distance D must be greater than 0.';
+      // Keep mr fixed -> mdry = mwetTest / (mr - 1), total burn time = mwetTest / mdot < T
+      const mwetMax = mdot * T * 0.999999;
+      const lo = 1.0;
+      if (mwetMax <= lo) throw 'Timeframe T or mass flow rate ṁ is too small.';
+      res = solveBisection(mwetTest => {
+        const mdryTest = mwetTest / (mr - 1);
+        const sim = simulateTrajectory(ve, T, mr, mdryTest, mdot, isRel);
+        return sim.dTotal - D;
+      }, lo, mwetMax);
+      state.valuesSI.mdry = res / (mr - 1);
+    } else if (t === 'T') {
+      if (D <= 0) throw 'Target distance D must be greater than 0.';
+      const m0 = mdry * mr;
+      const tBurnMin = (m0 - mdry) / mdot;
+      const lo = tBurnMin * 1.000001;
+      let hi = Math.max(lo * 2, 1000 * JULIAN_YEAR);
+      while (simulateTrajectory(ve, hi, mr, mdry, mdot, isRel).dTotal < D && hi < 1e16) {
+        hi *= 5;
+      }
+      res = solveBisection(tTest => {
+        const sim = simulateTrajectory(ve, tTest, mr, mdry, mdot, isRel);
+        return sim.dTotal - D;
+      }, lo, hi);
+    } else if (t === 'mdry') {
+      if (D <= 0) throw 'Target distance D must be greater than 0.';
+      const mdryMax = ((mdot * T) / (mr - 1)) * 0.999999;
+      const lo = 1.0;
+      if (mdryMax <= lo) throw 'Given ṁ and T cannot support this mass ratio for any positive dry mass.';
+      res = solveBisection(mdryTest => {
+        const sim = simulateTrajectory(ve, T, mr, mdryTest, mdot, isRel);
+        return sim.dTotal - D;
+      }, lo, mdryMax);
+      state.valuesSI.mwet = res * (mr - 1);
+    } else if (t === 'mdot') {
+      if (D <= 0) throw 'Target distance D must be greater than 0.';
+      const mwetCalc = mdry * (mr - 1);
+      const mdotMin = (mwetCalc / T) * 1.000001;
+      let mdotMax = Math.max(mdotMin * 10, 1e9);
+      res = solveBisection(mdotTest => {
+        const sim = simulateTrajectory(ve, T, mr, mdry, mdotTest, isRel);
+        return sim.dTotal - D;
+      }, mdotMin, mdotMax);
+    }
+
+    if (!Number.isFinite(res)) throw 'Calculation produced a non-finite result. Adjust inputs.';
+    state.valuesSI[t] = res;
+  } catch (err) {
+    showError(typeof err === 'string' ? err : 'Invalid parameter combination.');
+  }
+
+  updateDisplays();
+}
+
+function updateDisplays() {
+  syncInputsFromState();
+
+  const s = state.valuesSI;
+  let sim = null;
+  try {
+    sim = simulateTrajectory(s.ve, s.T, s.mr, s.mdry, s.mdot, state.relativistic);
+  } catch (e) {
+    // Keep last valid numbers if current state triggers a boundary error
+  }
+
+  const tVar = VARS.find(v => v.id === state.target);
+  document.getElementById('heroVarName').textContent = `${tVar.name} (${tVar.symbol.replace(/<[^>]*>/g, '')})`;
+
+  const heroUnitSel = document.getElementById('heroUnitSelect');
+  if (tVar.units.length > 1) {
+    heroUnitSel.style.display = 'inline-block';
+    heroUnitSel.innerHTML = tVar.units.map(u => `<option value="${u.label}" ${u.label === state.selectedUnits[tVar.id] ? 'selected' : ''}>${u.label}</option>`).join('');
+    heroUnitSel.onchange = () => onUnitChange(tVar.id, heroUnitSel.value);
+  } else {
+    heroUnitSel.style.display = 'none';
+  }
+
+  const displayVal = s[tVar.id] / getUnitFactor(tVar.id);
+  const unitLabel = tVar.units.length > 1 ? ` ${state.selectedUnits[tVar.id]}` : '';
+  document.getElementById('heroValue').textContent = `${formatSmart(displayVal)}${unitLabel}`;
+
+  if (sim) {
+    const dvPct = (sim.dvTotal / C_LIGHT) * 100;
+    const vcPct = (sim.vCruise / C_LIGHT) * 100;
+    const wetKt = sim.mwet / 1e6;
+    const initKt = sim.m0 / 1e6;
+    const midKt = sim.mMid / 1e6;
+    const dryKt = s.mdry / 1e6;
+
+    if (tVar.id === 've') {
+      document.getElementById('heroSub').textContent = `${formatSmart(s.ve / 1e3)} km/s  •  Rendezvous Δv: ${formatSmart(dvPct)} % c (Cruise: ${formatSmart(vcPct)} % c)`;
+    } else if (tVar.id === 'D') {
+      document.getElementById('heroSub').textContent = `${formatSmart(s.D / LIGHT_YEAR)} ly  |  ${formatSmart(s.D / AU)} AU`;
+    } else if (tVar.id === 'T') {
+      document.getElementById('heroSub').textContent = `Rendezvous Δv: ${formatSmart(dvPct)} % c (${formatSmart(sim.dvTotal / 1e3)} km/s)  •  Cruise: ${formatSmart(vcPct)} % c`;
+    } else {
+      document.getElementById('heroSub').textContent = `SI Value: ${formatSmart(s[tVar.id])} ${getBaseUnitLabel(tVar.id)}`;
+    }
+
+    document.getElementById('statWetMass').textContent = `${formatSmart(wetKt)} kt (${formatSmart(sim.mwet)} kg)`;
+    document.getElementById('statInitMass').textContent = `${formatSmart(initKt)} kt (${formatSmart(sim.m0)} kg)`;
+    document.getElementById('statDeltaV').textContent = `${formatSmart(dvPct)} % c / ${formatSmart(vcPct)} % c`;
+    document.getElementById('statBurnTime').textContent = `${(sim.tBurnTotal / JULIAN_YEAR).toFixed(2)} yr (${(sim.tAccel / JULIAN_YEAR).toFixed(2)} + ${(sim.tDecel / JULIAN_YEAR).toFixed(2)} yr)`;
+
+    const dUnit = state.selectedUnits.D === 'AU' ? 'AU' : 'ly';
+    const dDiv = state.selectedUnits.D === 'AU' ? AU : LIGHT_YEAR;
+
+    const pAccel = (sim.dAccel / sim.dTotal) * 100;
+    const pCoast = (sim.dCoast / sim.dTotal) * 100;
+    const pDecel = (sim.dDecel / sim.dTotal) * 100;
+
+    document.getElementById('phaseRatioSummary').textContent =
+      `Distance Split — Accel: ${pAccel.toFixed(2)}% | Coast: ${pCoast.toFixed(2)}% | Brake: ${pDecel.toFixed(2)}%`;
+
+    document.getElementById('barAccel').style.width = `${Math.max(1.5, pAccel)}%`;
+    document.getElementById('barCoast').style.width = `${Math.max(1.5, pCoast)}%`;
+    document.getElementById('barDecel').style.width = `${Math.max(1.5, pDecel)}%`;
+
+    document.getElementById('distAccel').textContent = `${formatSmart(sim.dAccel / dDiv)} ${dUnit}`;
+    document.getElementById('detailAccel').innerHTML =
+      `Burn: ${formatDuration(sim.tAccel)}<br/>Mass: ${formatSmart(initKt)} &rarr; ${formatSmart(midKt)} kt`;
+
+    document.getElementById('distCoast').textContent = `${formatSmart(sim.dCoast / dDiv)} ${dUnit}`;
+    document.getElementById('detailCoast').innerHTML =
+      `Duration: ${formatDuration(sim.tCoast)}<br/>Cruise: ${formatSmart(vcPct)} % c (${formatSmart(sim.vCruise / 1e3)} km/s)`;
+
+    document.getElementById('distDecel').textContent = `${formatSmart(sim.dDecel / dDiv)} ${dUnit}`;
+    document.getElementById('detailDecel').innerHTML =
+      `Burn: ${formatDuration(sim.tDecel)}<br/>Mass: ${formatSmart(midKt)} &rarr; ${formatSmart(dryKt)} kt`;
+
+    document.getElementById('maxGForce').textContent = `${formatSmart(sim.maxDecelG)} g`;
+    document.getElementById('maxGWindow').innerHTML =
+      `Starts at ${formatSmart(sim.minDecelG)} g &rarr; peaks at ${formatSmart(sim.maxDecelG)} g<br/>&ge;95% peak G for <strong>${formatDuration(sim.peakGDuration95)}</strong> (full brake: ${formatDuration(sim.tDecel)})`;
+  }
+}
+
+function getBaseUnitLabel(id) {
+  const map = {
+    ve: 'm/s', D: 'm', T: 's', mr: '(dimensionless)',
+    mwet: 'kg', mdry: 'kg', mdot: 'kg/s'
+  };
+  return map[id] || '';
+}
+
+function onModeToggle(isRel) {
+  state.relativistic = isRel;
+  const badge = document.getElementById('modeBadge');
+  badge.textContent = isRel ? 'RELATIVISTIC' : 'CLASSICAL';
+  badge.style.background = isRel ? 'rgba(246, 224, 118, 0.22)' : 'rgba(126, 226, 210, 0.18)';
+  badge.style.color = isRel ? 'var(--chalk-yellow)' : 'var(--chalk-cyan)';
+  renderEquation();
+  solve();
+}
+
+function setTarget(varId) {
+  state.target = varId;
+  if (document.activeElement && document.activeElement.id === `input-${varId}`) {
+    document.activeElement.blur();
+  }
+  solve();
+}
+
+function pickCompanionTarget(editedVarId) {
+  const fallbackMap = {
+    T: state.lastEdited === 've' ? 'mr' : 've',
+    ve: state.lastEdited === 'T' ? 'mr' : 'T',
+    D: state.lastEdited === 'T' ? 've' : 'T',
+    mr: state.lastEdited === 've' ? 'T' : 've',
+    mwet: state.lastEdited === 'T' ? 've' : 'T',
+    mdry: state.lastEdited === 'T' ? 've' : 'T',
+    mdot: state.lastEdited === 'T' ? 've' : 'T'
+  };
+  return fallbackMap[editedVarId] || (editedVarId === 've' ? 'T' : 've');
+}
+
+function onInputEdit(varId, rawStr) {
+  const parsed = parseFloat(rawStr);
+  if (!Number.isFinite(parsed)) return;
+
+  if (varId === state.target) {
+    state.target = pickCompanionTarget(varId);
+  }
+  state.lastEdited = varId;
+
+  const newSI = parsed * getUnitFactor(varId);
+  state.valuesSI[varId] = newSI;
+
+  // Maintain exact autophagic mass relationship: mwet = mdry * (mr - 1)
+  // Dry mass (mdry) is primary; wet mass (mwet) is solved from mdry and mr
+  if (varId === 'mdry') {
+    if (state.target === 'mr') {
+      if (newSI > 0) {
+        state.valuesSI.mr = 1 + state.valuesSI.mwet / newSI;
+      }
+    } else if (state.valuesSI.mr > 1) {
+      state.valuesSI.mwet = newSI * (state.valuesSI.mr - 1);
+    }
+  } else if (varId === 'mwet') {
+    if (state.target === 'mr') {
+      if (state.valuesSI.mdry > 0) {
+        state.valuesSI.mr = 1 + newSI / state.valuesSI.mdry;
+      }
+    } else if (state.valuesSI.mr > 1) {
+      state.valuesSI.mdry = newSI / (state.valuesSI.mr - 1);
+    }
+  } else if (varId === 'mr') {
+    if (newSI > 1) {
+      if (state.target === 'mdry') {
+        state.valuesSI.mdry = state.valuesSI.mwet / (newSI - 1);
+      } else {
+        state.valuesSI.mwet = state.valuesSI.mdry * (newSI - 1);
+      }
+    }
+  }
+
+  solve();
+}
+
+function onUnitChange(varId, newUnit) {
+  const inp = document.getElementById(`input-${varId}`);
+  if (varId !== state.target) {
+    const currentNum = parseFloat(inp.value);
+    state.selectedUnits[varId] = newUnit;
+    if (Number.isFinite(currentNum)) {
+      state.valuesSI[varId] = currentNum * getUnitFactor(varId);
+    }
+  } else {
+    state.selectedUnits[varId] = newUnit;
+  }
+  solve();
+}
+
+function applyPreset(name) {
+  state.valuesSI.D = 7.86 * LIGHT_YEAR;
+  state.selectedUnits.D = 'ly';
+  state.valuesSI.ve = 0.025 * C_LIGHT;
+  state.selectedUnits.ve = '% c';
+  state.valuesSI.mdot = 0.3; // 300 g/s
+  state.selectedUnits.mdot = 'g/s';
+  state.selectedUnits.T = 'yr';
+  state.selectedUnits.mwet = 'kt';
+  state.selectedUnits.mdry = 't';
+  state.lastEdited = null;
+
+  if (name === 'auto200t') {
+    state.valuesSI.mdry = 200e3; // 200 t dry
+    state.valuesSI.mr = 501;
+    state.valuesSI.mwet = 200e3 * 500; // 100 kt wet
+    state.target = 'T';
+  } else if (name === 'auto100t') {
+    state.valuesSI.mdry = 100e3; // 100 t dry
+    state.valuesSI.mr = 501;
+    state.valuesSI.mwet = 100e3 * 500; // 50 kt wet
+    state.target = 'T';
+  } else if (name === 'solveVe100') {
+    state.valuesSI.mdry = 200e3;
+    state.valuesSI.mr = 501;
+    state.valuesSI.mwet = 200e3 * 500;
+    state.valuesSI.T = 100 * JULIAN_YEAR;
+    state.target = 've';
+  } else if (name === 'solveMr') {
+    state.valuesSI.mdry = 200e3;
+    state.valuesSI.T = 120 * JULIAN_YEAR;
+    state.target = 'mr';
+  }
+  solve();
+}
+
+renderEquation();
+buildCards();
+solve();
+</script>
+</body>
+</html>
