@@ -1,0 +1,988 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PEARLGATE · target exhaust velocity calculator v34</title>
+<meta name="claude:search" content="Interactive calculator for a pulse-gated fission propulsion concept. You enter a target exhaust velocity and the tool solves for the neutron multiplication (K_eff) or trigger neutron yield needed, then re-runs the full forward model from first principles as a reality check. Dark, chart-based dashboard.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#060910;--panel:#0d131d;--panel2:#0a1019;--line:#1f2c3f;--ink:#e8ecf2;--mute:#8d9ab0;--hot:#ff8a3d;--cyan:#7fd4ff;--blue:#5b8def;--good:#7be0a6;--bad:#ff6b6b;--violet:#b48aff;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);font:14px/1.55 Inter,system-ui,sans-serif;padding:28px 16px 70px;background:radial-gradient(900px 500px at 15% -10%,#14263f55,transparent),radial-gradient(800px 500px at 100% 0,#2a1a4a40,transparent),var(--bg);min-height:100vh}
+.wrap{max-width:1040px;margin:0 auto}
+.eyebrow{font:600 11px "Space Grotesk",sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--good)}
+h1{font:700 34px/1.1 "Space Grotesk",sans-serif;letter-spacing:-.02em;margin:6px 0 6px;background:linear-gradient(90deg,#fff,#9fd8ff 60%,#b48aff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lede{color:var(--mute);margin:0 0 24px;max-width:640px}
+.card{background:linear-gradient(180deg,#0f1622,#0b111a);border:1px solid var(--line);border-radius:16px;padding:20px;margin:0 0 16px;box-shadow:0 10px 30px #0006}
+.card h2{font:600 13px "Space Grotesk",sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin:0 0 14px}
+.target{display:grid;grid-template-columns:minmax(260px,1.2fr) 1fr;gap:22px}
+@media(max-width:720px){.target{grid-template-columns:1fr}}
+.big{display:flex;gap:8px}
+.big input{font:700 40px/1 "Space Grotesk",sans-serif;min-width:0;flex:1;background:var(--panel2);color:var(--good);border:1px solid #2a5a3f;border-radius:12px;padding:12px 14px;width:100%}
+.big select{font:600 14px "Space Grotesk",sans-serif;background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:0 10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{font:500 12px Inter,sans-serif;color:var(--mute);background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:5px 11px;cursor:pointer}
+.chip:hover{color:var(--ink);border-color:#3a5070}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-top:6px}
+.seg button{flex:1;font:600 13px "Space Grotesk",sans-serif;color:var(--mute);background:var(--panel2);border:0;padding:10px 8px;cursor:pointer}
+.seg button.on{background:var(--good);color:#06120b}
+.lab{font-size:12px;color:var(--mute)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px 18px}
+.f{display:flex;flex-direction:column;gap:5px}
+.f label{font-size:12px;color:var(--mute)}
+.r2{display:flex;gap:6px}
+.f input,.f select{font:13px Inter,sans-serif;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:8px 10px;min-width:0;width:100%}
+.r2 select{width:80px;flex:none}
+input:focus,select:focus{outline:1px solid var(--blue)}
+.hero{border:1px solid #2a5a3f;background:linear-gradient(135deg,#0e2218,#0a1512 70%);border-radius:16px;padding:26px 22px;text-align:center;margin:0 0 16px;box-shadow:0 0 60px #7be0a615}
+.hero.bad{border-color:#8a3036;background:linear-gradient(135deg,#2a1114,#150a0c)}
+.hl{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
+.hv{font:700 54px/1.05 "Space Grotesk",sans-serif;color:var(--good);letter-spacing:-.02em;margin:8px 0;font-variant-numeric:tabular-nums}
+.hero.bad .hv{color:var(--bad);font-size:34px}
+.hs{color:var(--mute);font-size:13px}.hs b{color:var(--ink)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:0 0 16px}
+.k{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.k span{display:block;font-size:10.5px;color:var(--mute);text-transform:uppercase;letter-spacing:.06em}
+.k b{display:block;font:600 19px "Space Grotesk",sans-serif;margin-top:3px;font-variant-numeric:tabular-nums}
+.k small{color:var(--mute);font-size:11px}
+.badge{display:inline-block;font:700 12px "Space Grotesk",sans-serif;padding:4px 12px;border-radius:999px;margin-left:8px;text-transform:none;letter-spacing:0}
+.badge.ok{background:#10281c;color:var(--good);border:1px solid #2a5a3f}
+.badge.no{background:#2a1010;color:var(--bad);border:1px solid #8a3036}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:13px}
+td{padding:7px 8px;border-bottom:1px solid #162030}
+td:last-child{text-align:right;font-weight:600;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+td i{color:var(--mute);font-style:normal;font-size:12px}
+.note{color:var(--mute);font-size:12.5px;margin:12px 0 0}
+.chart{width:100%;height:auto;display:block}
+.warn{background:#2a1010;border:1px solid #8a3036;color:#ffd0d0;border-radius:10px;padding:9px 13px;font-size:12.5px;margin:0 0 14px}
+.warn.info{background:#0d1a2a;border-color:#2a4a6a;color:#bcd8f0}
+details summary{cursor:pointer;font:600 13px "Space Grotesk",sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+details[open] summary{margin-bottom:14px}
+.ck{flex-direction:row;align-items:center;gap:8px}.ck input{width:auto}
+.tag{display:inline-block;font:600 9.5px "Space Grotesk",sans-serif;letter-spacing:.05em;text-transform:uppercase;padding:1px 6px;border-radius:5px;margin-left:5px;vertical-align:1px}
+.tag.ph{color:#ffd9a8;background:#3a2a12;border:1px solid #7a5420}.tag.as{color:#bcd3ff;background:#142446;border:1px solid #2f4f8f}.tag.pub{color:#bff0d3;background:#10281c;border:1px solid #2a5a3f}.tag.der{color:#dcc8ff;background:#251842;border:1px solid #5a3f9a}
+table.lt tr.sub td{color:var(--cyan);font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;border-bottom:0}
+.btn{font:600 13px "Space Grotesk",sans-serif;color:#06120b;background:var(--good);border:0;border-radius:8px;padding:8px 14px;cursor:pointer}
+.prov{margin-top:16px}.prov td:last-child{text-align:right;white-space:normal;font-weight:400}
+#toggles{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin-top:8px}#toggles .f{height:64px;margin:0;padding:0 12px;border:1px solid var(--line);border-radius:10px;flex-direction:row;align-items:center;gap:10px;font-size:12.5px;line-height:1.25;overflow:hidden}#toggles .f input{flex:none;width:18px;height:18px}#toggles .f label{margin:0}
+.hint{cursor:help;color:var(--accent,#4ea1ff);font-size:.9em;margin-left:3px;font-style:normal}
+#seedNote,#brickNote{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="eyebrow">Pearlgate · pulse-gated engine</div>
+<h1>What does it take to reach your exhaust velocity?</h1>
+<p class="lede">Set a target V<sub>e</sub>. The calculator solves for the neutron multiplication or trigger yield you need, then runs the full model forward from first principles to confirm the answer.</p>
+
+<div class="card">
+<h2>Target</h2>
+<div class="target">
+  <div>
+    <div class="big"><input type="number" id="tv" value="1036.84" min="0" step="any" title="Default = the upper bound of the foundational recipe (1 MJ, 300 g, UD₃, LiD ions, 10 TW, 1 Hz) in v30: 1,036.842 km/s"><select id="tu"><option value="1e3" selected>km/s</option><option value="c">% c</option></select></div>
+    
+  </div>
+  <div>
+    <div class="lab">Solve for</div>
+    <div class="seg" id="seg"><button data-s="A" class="on">Auto: search all levers</button><button data-s="R">Recipe → V<sub>e</sub></button><button data-s="U">Upper bound</button></div>
+    <p class="note" id="segNote" style="margin-top:8px"></p>
+  </div>
+</div>
+</div>
+
+<div class="card">
+<h2>Pulse recipe <span style="text-transform:none;letter-spacing:0;font-weight:400">· defaults are editable</span></h2>
+<div class="grid" id="inputs"></div>
+</div>
+
+<div class="warn" id="warn" hidden></div>
+<div class="card" style="padding:14px 20px"><div class="lab">Switches · tick or untick and watch the result</div><div id="toggles"></div></div>
+<div class="card" id="accIn" style="padding:14px 20px"><div class="lab">Accelerator block (separate): YaEDU supply, LTD bricks, switch life</div><div class="grid" id="accGrid"></div><div class="note" id="acc" style="margin-top:8px"></div></div>
+<div class="card" id="geo" style="padding:14px 20px"></div>
+<div class="hero" id="hero"><div class="hl" id="hl">—</div><div class="hv" id="hv">—</div><div class="hs" id="hs">—</div></div>
+<div class="card" id="gCard" style="padding:14px 20px;display:none"><div class="lab" id="gTitle"></div><div id="gSvg"></div><div id="gLeg" style="font-size:12px;margin-top:6px"></div></div>
+<div class="card" id="eflow" style="padding:14px 20px"></div>
+<div class="card" id="recCard" style="padding:14px 20px"><div class="lab">Recipe used for the result</div><table id="rec" style="width:100%;margin-top:6px"></table><button class="btn" id="apply" type="button" style="margin-top:10px">Apply the upper-bound recipe to my inputs</button></div>
+<div class="kpis" id="kpis"></div>
+
+<div class="card">
+<h2>Reality check · forward model <span class="badge ok" id="badge">—</span></h2>
+<table id="rt"></table>
+<p class="note" id="rtNote"></p>
+</div>
+
+<div class="card">
+<h2>Propulsion element fate tree · where the pulse's mass and energy end up</h2>
+<div class="grid">
+  <div class="f ck"><input type="checkbox" id="ledOn" checked><label for="ledOn">Derive V<sub>e</sub> and χ from this tree (off: use the χ box under Model assumptions) <span class="tag as">assumption</span></label></div>
+  <div class="f"><label for="ledCol">Nozzle collimation η<sub>col</sub> (mean axial fraction of redirected particles) <span class="tag ph">placeholder</span></label><input type="number" id="ledCol" value="0.9" min="0.01" max="1" step="any"></div>
+  <div class="f"><label for="ledEN">Forward neutrals escaping to space <span class="tag ph">placeholder</span></label><input type="number" id="ledEN" value="0.5" min="0" max="1" step="any"></div>
+  <div class="f"><label for="ledRN">Captured neutrals free to be redirected <span class="tag ph">placeholder</span></label><input type="number" id="ledRN" value="0.7" min="0" max="1" step="any"></div>
+  <div class="f ck"><input type="checkbox" id="ledAauto" checked><label for="ledAauto">Charged share of the hot pool: derive from the energy per atom (set by burnup) <span class="tag der">derived</span></label></div>
+  <div class="f"><label for="ledA">Charged share override (used when the box above is off) <span class="tag ph">placeholder</span></label><input type="number" id="ledA" value="1" min="0" max="1" step="any" disabled></div>
+  <div class="f"><label for="ledET">Forward neutral (uncharged) tamper that flies free, only matters if part of the pool is neutral <span class="tag ph">placeholder</span></label><input type="number" id="ledET" value="0.3" min="0" max="1" step="any"></div>
+  <div class="f"><label for="ledRT">Captured forward neutral tamper free to be redirected <span class="tag ph">placeholder</span></label><input type="number" id="ledRT" value="0.7" min="0" max="1" step="any"></div>
+  <div class="f ck"><input type="checkbox" id="ledTauto" checked><label for="ledTauto">Fragment energy shared with tamper: derive from range <span class="tag der">derived</span></label></div>
+  <div class="f"><label for="ledTov">Shared fraction override (used when the box above is off) <span class="tag ph">placeholder</span></label><input type="number" id="ledTov" value="1" min="0" max="1" step="any" disabled></div>
+  <div class="f"><label for="ledLam">Fragment range in the target (mg/cm²) <span class="tag ph">approx.</span></label><input type="number" id="ledLam" value="10" min="0.1" step="any"></div>
+  <div class="f"><label>τ<sub>dis</sub> from the energy actually deposited</label><button class="btn" id="tdSolve" type="button">Set τ<sub>dis</sub> from the tamper heat</button></div>
+</div>
+<p class="note" id="ledSum">—</p>
+<table class="lt" id="ledT"></table>
+<p class="note"><b>What the pulse element is made of.</b> Uranium (or thorium), deuterium, lithium and beryllium. Beryllium is treated as a reflector, so it counts as inert tamper; the inert percentage is set under Model assumptions. Almost all of the rest could react, and only the inert part never can. The tamper is exactly two things: that inert mass, plus the reactable fuel that did not have time to react because the assembly disassembled first. A faster pulse or a longer disassembly time therefore shrinks it.</p>
+<p class="note"><b>How it is counted.</b> Each class has a mass m<sub>i</sub> and an energy E<sub>i</sub>, so its momentum is √(2m<sub>i</sub>E<sub>i</sub>) (photons: E/c). A redirected class adds η<sub>col</sub> of that momentum to the thrust, an uncharged class moving aft adds the isotropic hemisphere average of ½, and escaped or trapped classes add nothing. V<sub>e</sub> is the total aft momentum divided by the whole pulse mass, and the page reports the χ that makes √(2χE<sub>out</sub>/m) give the same number. Fragments born inside dense fuel stop within microns, so their energy is shared into the tamper heat pool; the shared fraction is derived from the fragment range and the assembly radius. Neutrinos and delayed beta and gamma energy are not in E<sub>f</sub> (it is the prompt energy), so they do not appear. <b>Charged share:</b> everything in the pool that is ionised is steered by the magnetic nozzle whichever way it is moving, so only the neutral remainder (and neutrons that escape) can be lost. The share is the pool's energy per atom divided by the energy that strips every electron, so it reaches 100 % once the burnup is above roughly half a percent.</p>
+<p class="note"><b>How it feeds the calculation.</b> With the first box ticked, V<sub>e</sub> = P<sub>aft</sub>/m from this tree replaces √(2χE<sub>out</sub>/m) everywhere: in the solved K<sub>eff</sub>, yield, peak power and mass for your target, in the chart and in the checks. The tree's fuel mass also limits the burn (pulse mass less inert mass and LiD seed), and its energy and mass totals are checked for closure in the reality check. Changing any fraction above re-solves the target. The τ<sub>dis</sub> button sets the disassembly time (under Model assumptions) to the one the tree implies from the tamper's own heat, then re-solves; because the recipe can shift with it, a second press settles any remaining drift.</p>
+</div>
+
+<div class="card">
+<h2>Exhaust velocity vs peak power at your solved settings</h2>
+<svg id="ch" class="chart" viewBox="0 0 800 300" preserveAspectRatio="xMidYMid meet" style="display:none"></svg>
+</div>
+
+<details class="card"><summary>Model assumptions</summary>
+<div class="lab" style="margin-bottom:6px">Selected isotope (read from the ISOTOPES table in the script)</div><table id="isoT" style="margin-bottom:14px"></table><div class="grid" id="adv"></div>
+<p class="note"><span class="tag ph">placeholder</span> a chosen number with no derivation behind it. <span class="tag as">assumption</span> a modelling choice. <span class="tag pub">published</span> a standard literature value. <span class="tag der">derived</span> follows from the model equations. Every editable input above is a placeholder or an assumption, so results are only as good as those numbers.</p>
+<table class="prov">
+<tr><td>Energy per fission E<sub>f</sub> ≈ 180 MeV, of which ≈ 169 MeV is fragment kinetic energy <span class="tag pub">published</span></td><td>nominal values, fixed; 169/180 is used as the upper bound on χ in the checks</td></tr>
+<tr><td>Neutrons per fission ν (2.8 U‑238, 2.5 Th‑232) <span class="tag pub">published</span></td><td>rounded nominal, fixed</td></tr>
+<tr><td>Delayed-neutron fraction β (1.48 %, 2.1 %) <span class="tag pub">published</span></td><td>approximate, fixed</td></tr>
+<tr><td>D‑D and D‑T reactivities ⟨σv⟩ and reaction energies <span class="tag pub">published</span></td><td>Bosch–Hale fits, fixed</td></tr>
+<tr><td>M<sub>p</sub> = 1/(1−K<sub>eff</sub>(1−β)), G<sub>max</sub> = Y·E<sub>f</sub>·K<sub>p</sub>·M<sub>p</sub>/ν <span class="tag der">derived</span></td><td>point-model equations</td></tr>
+<tr><td>Neutron lifetime Λ = 1/(v(Σ<sub>a</sub> + Σ<sub>s</sub>·P<sub>esc</sub>)), P<sub>esc</sub> = 1/(1 + 4R/(3λ)) <span class="tag der">derived</span></td><td>from density, σ<sub>a</sub>, σ<sub>t</sub>, neutron speed and the assembly radius; shortens as the pulse gets smaller. Compression would shorten it further (∝ 1/density) and is not modelled</td></tr>
+<tr><td>Chain completion η = F(τ<sub>dis</sub>) for a uniform source <span class="tag der">derived</span></td><td>exponential chain, one time constant</td></tr>
+<tr><td>V<sub>e</sub> = √(2χE<sub>out</sub>/m), E<sub>c</sub> = min(E, P·τ<sub>dis</sub>), τ<sub>b</sub> = Λ·M<sub>p</sub> <span class="tag der">derived</span></td><td>energy balance and timing</td></tr>
+<tr><td>K<sub>inf</sub>, σ<sub>a</sub> (derived), σ<sub>t</sub>, ν, β, density: one table per isotope in the script <span class="tag pub">published</span></td><td>each entry cites its source; add your own by copying a block in the ISOTOPES table</td></tr>
+<tr><td>K<sub>eff</sub> cap, χ, τ<sub>dis</sub>, yield law, P<sub>max</sub>, LiD conditions <span class="tag ph">placeholder</span></td><td>need transport or hydrodynamic calculation to justify</td></tr>
+</table>
+</details>
+</div>
+
+<script>
+(function(){
+"use strict";
+/* =====================================================================================================
+   EDIT HERE · DEFAULT FUEL ISOTOPE (the fuel selected when the page opens)
+   Put one of these keys between the quotes, exactly as written (case matters):
+     UD3    U-238 deuteride (β-UD₃)        U238   U-238          Th232  Th-232
+     U235   U-235                          Pu239  Pu-239         U233   U-233
+     Np237  Np-237                         Pu240  Pu-240
+   Any key you add to the ISOTOPES table below also works. A key that does not exist falls back to UD3
+   and a warning appears in the browser console.
+   ===================================================================================================== */
+const DEFAULT_FUEL='UD3';
+const $=id=>document.getElementById(id);
+const u=1.66e-27,g0=9.80665,c=2.998e8;
+
+/* ==========================================================================================================
+   ISOTOPE TABLE: the single place every fuel number lives. To add an isotope, copy one block, give it a new
+   key, fill every field from your source and note the source in `src`. Nothing else in the file needs changing.
+   Leave a field out (or null) only if marked optional; an entry with a missing required field is skipped
+   (listed in the browser console) instead of guessed.
+     name   label shown in the dropdown          A, Z   mass number, atomic number
+     rho    solid metal density, g/cm^3          nu     prompt neutrons per fission at ~2 MeV
+     beta   delayed-neutron fraction (fast)      st     total cross-section, fission-spectrum average, barns
+     sf sc sin s2n  fission-spectrum averages (barns): fission, capture, inelastic, (n,2n)
+                    K_inf = (nu*sf + 2*s2n)/(sf+sc+sin+s2n) and sigma_a = sf+sc are DERIVED from these
+                    (inelastic counted as loss, so K_inf is a lower bound for fissile fuel)
+     ion    minimum-ionisation stopping power, MeV cm^2/g (PDG), used for beam heating of the pellet
+     est    OPTIONAL list of field names that are estimates, e.g. est:['rho','nu']; the page tags them "estimate"
+     lI     nuclear interaction length, g/cm^2 (PDG)      OPTIONAL \  both needed for the
+     nuThin neutrons per reacting 1 GeV proton, thin target OPTIONAL /  1 GeV proton/deuteron/LiD pellet seeds
+   ========================================================================================================== */
+const ISOTOPES={
+ U238:{efr:169.57,egp:6.54,enp:5.51,ep:178.24,epNote:'3.10 MeV, LSQ',name:'U-238',A:238,Z:92,rho:19.1,nu:2.64,beta:0.0165,sf:0.308,sc:0.066,sin:2.595,s2n:0.012,st:7.786,ion:1.081,lI:209.0,nuThin:19.1,
+  src:'sigma set: JENDL-3.2 fission-spectrum averages (KAERI). nu = 2.337+0.1521E at 2 MeV (ENDF-136). beta: IAEA fast fission 1.650 %. lI: PDG (element U). nuThin: Cugnon thin target as in OSTI 1429713. rho: solid U.'},
+ UD3:{efr:169.57,egp:6.54,enp:5.51,ep:178.24,epNote:'3.10 MeV, LSQ (U-238)',name:'U-238 deuteride (β-UD₃)',A:238,Z:92,rho:11.10,uFrac:238.0508/(238.0508+3*2.0141),dPer:3,sD:{t:2.538,el:2.532,a:7.07e-6,n2n:0.005276},deut:true,nu:2.64,beta:0.0165,sf:0.308,sc:0.066,sin:2.595,s2n:0.012,st:7.786,ion:1.081,lI:209.0,nuThin:19.1,
+  src:'Density 11.10 g/cm³ from the β-UD₃ crystal structure: cubic Pm-3n, a = 6.635 Å, 8 formula units per cell (Lawson et al., J. Less-Common Met. 158, 267, 1990; COD 1534463). U-238 data as for U-238. Deuterium, per D atom, fission-spectrum averages (JENDL-4.0): σ_t 2.538 b, σ_el 2.532 b, σ_n,2n 5.276 mb, σ_c 7.07 μb; these add to the total cross-section (shorter mean free path, less leakage). K_inf: reasonably optimistic value, D scattering not counted as a loss (same as U-238, 0.28); if every D collision dropped a neutron below the ~1 MeV fission threshold it would be 0.079; a transport run settles it. Stopping power, interaction length and ν_thin: U values, the 2.5 % D mass share neglected.'},
+ U233D:{efr:168.21,egp:7.73,enp:4.9,ep:180.76,epNote:'thermal, LSQ',fissile:true,name:'U-233 deuteride (UD₃)',A:233,Z:92,rho:11.0,uFrac:233.0396/(233.0396+3*2.0141),dPer:3,sD:{t:2.538,el:2.532,a:7.07e-6,n2n:0.005276},deut:true,nu:2.697,beta:0.002589,sf:1.946,sc:0.0703,sin:1.198,s2n:0.004078,st:7.665,ion:1.081,lI:209.0,nuThin:19.1,est:['rho','nuThin'],
+  src:'ESTIMATE rho = 11.0 g/cm³: no U-233 deuteride crystal-structure density retrieved; scaled from β-UD₃ (11.10) and the U-233/U-238 metal density ratio (18.6/19.1). VERIFY. U-233 nuclear data as in the U233 metal entry. D per-atom cross-sections and dPer=3 copied from UD3.'},
+ U235D:{efr:169.12,egp:6.97,enp:4.79,ep:180.76,epNote:'thermal, LSQ',fissile:true,name:'U-235 deuteride (UD₃)',A:235,Z:92,rho:11.0,uFrac:235.0439/(235.0439+3*2.0141),dPer:3,sD:{t:2.538,el:2.532,a:7.07e-6,n2n:0.005276},deut:true,nu:2.640,beta:0.00621,sf:1.235,sc:0.08907,sin:1.804,s2n:0.01156,st:7.705,ion:1.081,lI:209.0,nuThin:19.1,est:['rho','nuThin'],
+  src:'ESTIMATE rho = 11.0 g/cm³: no U-235 deuteride crystal-structure density retrieved; scaled from β-UD₃ (11.10) and the U-235/U-238 metal density ratio (18.8/19.1). VERIFY. U-235 nuclear data as in the U235 metal entry. D per-atom cross-sections and dPer=3 copied from UD3.'},
+ TH232D:{efr:160.39,egp:7.11,enp:4.7,ep:168.73,epNote:'3.35 MeV, LSQ',name:'Th-232 dideuteride (ThD₂)',A:232,Z:90,rho:9.7,uFrac:232.0381/(232.0381+2*2.0141),dPer:2,sD:{t:2.538,el:2.532,a:7.07e-6,n2n:0.005276},deut:true,nu:2.14,beta:0.0203,sf:0.0799,sc:0.0960,sin:2.690,s2n:0.0168,st:7.716,ion:1.098,lI:207.3,nuThin:19.3,est:['rho','nuThin'],
+  src:'ESTIMATE rho = 9.7 g/cm³ and ThD₂ stoichiometry: ThH₂ is ~9.2–9.5 g/cm³ (Materials Project / Rundle 1948); deuteride slightly denser. ThH₃ is not the usual room-temperature phase. If you need ThD₃, change dPer to 3 and uFrac denominator to +3*2.0141. VERIFY. Th-232 nuclear data as in the Th232 metal entry. D per-atom cross-sections copied from UD3.'},
+ PU239D:{efr:175.78,egp:7.76,enp:5.9,ep:189.52,epNote:'thermal, LSQ',fissile:true,name:'Pu-239 dideuteride (PuD₂)',A:239,Z:94,rho:10.7,uFrac:239.0522/(239.0522+2*2.0141),dPer:2,sD:{t:2.538,el:2.532,a:7.07e-6,n2n:0.005276},deut:true,nu:3.165,beta:0.001987,sf:1.800,sc:0.05294,sin:1.460,s2n:0.004045,st:7.712,ion:1.071,lI:210.8,nuThin:19.1,est:['rho','nuThin'],
+  src:'ESTIMATE rho = 10.7 g/cm³ and PuD₂ stoichiometry: PuH₂ is ~10.4 g/cm³; neutron diffraction studies report PuD₂.₂₅–PuD₂.₆₅ rather than a clean PuD₃. PuD₃ is not the documented default here. VERIFY. Pu-239 nuclear data as in the Pu239 metal entry. D per-atom cross-sections copied from UD3.'},
+ PU240D:{efr:173.7,egp:6.96,enp:6.77,ep:187.43,epNote:'2.39 MeV, systematics',name:'Pu-240 dideuteride (PuD₂)',A:240,Z:94,rho:10.7,uFrac:240.0538/(240.0538+2*2.0141),dPer:2,sD:{t:2.538,el:2.532,a:7.07e-6,n2n:0.005276},deut:true,nu:3.165,beta:0.00292,sf:1.357,sc:0.09328,sin:1.950,s2n:0.003547,st:7.723,ion:1.071,lI:210.8,nuThin:19.1,est:['rho','nu','nuThin'],
+  src:'ESTIMATE rho = 10.7 g/cm³ and PuD₂ stoichiometry (as for Pu-239D). ESTIMATE ν set equal to Pu-239 (3.165), same caveat as the Pu240 metal entry. VERIFY. Pu-240 nuclear data as in the Pu240 metal entry. D per-atom cross-sections copied from UD3.'},
+ NP237D:{efr:170.6,egp:6.96,enp:6.17,ep:183.69,epNote:'2.37 MeV, systematics',name:'Np-237 dideuteride (NpD₂)',A:237,Z:93,rho:10.7,uFrac:237.0482/(237.0482+2*2.0141),dPer:2,sD:{t:2.538,el:2.532,a:7.07e-6,n2n:0.005276},deut:true,nu:2.90,beta:0.003505,sf:1.335,sc:0.1733,sin:1.321,s2n:0.00312,st:7.799,ion:1.076,lI:209.9,nuThin:19.1,est:['rho','nu','beta','ion','lI','nuThin'],
+  src:'ESTIMATE rho = 10.7 g/cm³ and NpD₂ stoichiometry: NpH₂ is 10.38 g/cm³; NpD₃ is not the documented default. VERIFY. Np-237 nuclear data as in the Np237 metal entry (ν, β, ion, lI themselves estimates there). D per-atom cross-sections copied from UD3.'},
+ Th232:{efr:160.39,egp:7.11,enp:4.7,ep:168.73,epNote:'3.35 MeV, LSQ',name:'Th-232',A:232,Z:90,rho:11.7,nu:2.14,beta:0.0203,sf:0.0799,sc:0.0960,sin:2.690,s2n:0.0168,st:7.716,ion:1.098,lI:207.3,nuThin:19.3,est:['nuThin'],
+  src:'sigma set: JENDL-4.0 fission-spectrum averages (sigma_f cross-checked, Kobayashi 1977). nu: JENDL-4.0 linear prompt nu at 2 MeV. beta: IAEA fast fission 2.032 %. lI: PDG (element Th). nuThin = 19.3: measured 21.4 neutrons per reaction for 1.2 GeV p on Th (Leray et al., Phys. Rev. C 65, 044621, 2002; 1–3 cm targets, includes some secondaries), scaled to 1 GeV with the same paper’s Pb trend (14.0 at 0.8, 17.4 at 1.2 GeV). Estimate.'},
+ U235:{efr:169.12,egp:6.97,enp:4.79,ep:180.76,epNote:'thermal, LSQ',fissile:true,name:'U-235',A:235,Z:92,rho:18.806,nu:2.640,beta:0.00621,sf:1.235,sc:0.08907,sin:1.804,s2n:0.01156,st:7.705,ion:1.081,lI:209.0,nuThin:19.1,est:['nuThin'],
+  src:'sigma set: JENDL-3.2 fission-spectrum averages (KAERI n-XS summary, U-235). nu: Walsh & Boldeman linear fit 2.412+0.114E (EXFOR 30006, prompt) at 2 MeV. beta = nu_d/(nu_p+nu_d), nu_d = 0.0165 fast fission (Keepin, LANL report on delayed neutrons from fast fission). rho: Godiva HEU(94) shell density 18.806 g/cm3 (Hansen & Paxton, LANL). lI and ion: PDG element U (same element). nuThin: the U value (Cugnon); the pellet floc below was measured on U-238.'},
+ Pu239:{efr:175.78,egp:7.76,enp:5.9,ep:189.52,epNote:'thermal, LSQ',fissile:true,name:'Pu-239',A:239,Z:94,rho:19.84,nu:3.165,beta:0.001987,sf:1.800,sc:0.05294,sin:1.460,s2n:0.004045,st:7.712,ion:1.071,lI:210.8,nuThin:19.1,est:['nuThin'],
+  src:'sigma set: JENDL-3.2 fission-spectrum averages (KAERI n-XS summary, Pu-239). nu: Walsh & Boldeman linear fit 2.861+0.152E (EXFOR 30006, prompt, 0.64-5 MeV) at 2 MeV. beta = nu_d/(nu_p+nu_d), nu_d = 0.0063 fast fission (Keepin). rho: PDG element Pu 19.84 g/cm3 (not the 15.6 of delta-phase Ga alloy). ion, lI: PDG element Pu. ESTIMATE: nuThin uses the U value 19.1 (no Pu thin-target count found).'},
+ U233:{efr:168.21,egp:7.73,enp:4.9,ep:180.76,epNote:'thermal, LSQ',fissile:true,name:'U-233',A:233,Z:92,rho:18.70,nu:2.697,beta:0.002589,sf:1.946,sc:0.0703,sin:1.198,s2n:0.004078,st:7.665,ion:1.081,lI:209.0,nuThin:19.1,est:['rho','nuThin'],
+  src:'sigma set: JENDL-3.2 fission-spectrum averages (KAERI n-XS summary, U-233). nu: Walsh & Boldeman two-line fit 2.453+0.122E (EXFOR 30006, prompt, above 0.44 MeV) at 2 MeV. beta = nu_d/(nu_p+nu_d), nu_d = 0.0070 fast fission (Keepin). ion, lI, nuThin: PDG element U / U value. ESTIMATE: rho = 19.1 g/cm3 solid U scaled by A (233/238) = 18.70, same lattice assumed (no U-233 metal density found).'},
+ Np237:{efr:170.6,egp:6.96,enp:6.17,ep:183.69,epNote:'2.37 MeV, systematics',name:'Np-237',A:237,Z:93,rho:20.45,nu:2.90,beta:0.003505,sf:1.335,sc:0.1733,sin:1.321,s2n:0.00312,st:7.799,ion:1.076,lI:209.9,nuThin:19.1,est:['rho','nu','beta','ion','lI','nuThin'],
+  src:'sigma set: JENDL-3.2 fission-spectrum averages (KAERI n-XS summary, Np-237). ESTIMATES (no source retrieved): nu = 2.90, midway between U (2.64) and Pu-239 (3.165) by Z; nu_d = 0.0102 (geometric mean of U-235 0.0165 and Pu-239 0.0063) so beta = nu_d/(nu_p+nu_d); rho = 20.45 g/cm3 alpha-Np metal (quoted value, not retrieved here); ion and lI interpolated between PDG U and Pu; nuThin uses the U value.'},
+ Pu240:{efr:173.7,egp:6.96,enp:6.77,ep:187.43,epNote:'2.39 MeV, systematics',name:'Pu-240',A:240,Z:94,rho:19.84,nu:3.165,beta:0.00292,sf:1.357,sc:0.09328,sin:1.950,s2n:0.003547,st:7.723,ion:1.071,lI:210.8,nuThin:19.1,est:['nu','nuThin'],
+  src:'sigma set: JENDL-3.2 fission-spectrum averages (KAERI n-XS summary, Pu-240). beta: IAEA fast fission 0.292 %. rho, ion, lI: PDG element Pu. ESTIMATES: nu set equal to Pu-239 (3.165): spontaneous and thermal nu of neighbouring Pu isotopes differ by under 2-3 % and no Pu-240(n,f) value was found; nuThin uses the U value.'}
+};
+const ISO={},ISO_BAD=[];
+Object.keys(ISOTOPES).forEach(k=>{const e=ISOTOPES[k],req=['A','Z','rho','nu','beta','sf','sc','sin','s2n','st','ion'],miss=req.filter(f=>!(typeof e[f]==='number'&&isFinite(e[f])));
+  if(!e.name)miss.push('name');if(miss.length){ISO_BAD.push(k+': missing '+miss.join(', '));return;}
+  e.id=k;e.kinfLo=(e.nu*e.sf+2*e.s2n)/(e.sf+e.sc+e.sin+e.s2n);   // inelastic counted as loss: right for threshold fissioners (U-238, Th-232)
+  e.kinfHi=(e.nu*e.sf+2*e.s2n)/(e.sf+e.sc+e.s2n);           // inelastic neutrons kept: right for fissile isotopes, which still fission after scattering
+  e.kinf=e.fissile?e.kinfHi:e.kinfLo;
+  const MeVJ=1.602176634e-13,EPs=(e.efr||169.12)+(e.egp||6.97)+(e.enp||4.79);
+  e.Ef=(e.ep||180.76)*MeVJ;                                 // prompt energy per fission (Sher & Beck, EPRI NP-1771)
+  e.FF=(e.efr||169.12)/EPs;e.FN=(e.enp||4.79)/EPs;e.FG=(e.egp||6.97)/EPs;e.sa=e.sf+e.sc;e.pellet=typeof e.lI==='number'&&typeof e.nuThin==='number';ISO[k]=e;});
+if(ISO_BAD.length)console.warn('ISOTOPES skipped:',ISO_BAD.join(' | '));
+if(!ISO[DEFAULT_FUEL])console.warn('DEFAULT_FUEL "'+DEFAULT_FUEL+'" is not a key in ISOTOPES; falling back to UD3');
+const ISO_DEFAULT=ISO[DEFAULT_FUEL]?DEFAULT_FUEL:(ISO.UD3?'UD3':(ISO.U238?'U238':Object.keys(ISO)[0]));
+const NA=6.022e23,M_LiD=8.0,MeV=1.602e-13,keV=1.602e-16;
+
+const IN=[ // id,label,value,units(optional)
+ ['E','INPUT · Driver energy per pulse E: delivered by the YaEDU-powered driver; not the energy coupled to the target, nor the exhaust energy, which are outputs. Foundational recipe: 1 MJ',1,[['J',1],['kJ',1e3],['MJ',1e6,1],['GJ',1e9],['TJ',1e12]]],
+ ['P','Peak power P: your value; the model uses P = min(your P, P_max), where P_max = (units needed for E) × (peak power per unit) ÷ (compressed pulse fraction) from the driver unit table',10,[['TW',1e12,1],['PW',1e15],['EW',1e18],['ZW',1e21]]],
+ ['M','Mass per pulse m',300,[['mg',1e-6],['g',1e-3,1],['kg',1]]],
+ ['F','Pulse rate',1,[['Hz',1,1],['kHz',1e3]]],
+ ['fuel','Fuel isotope (* = includes estimated values; edit the ISOTOPES table in the script to add more)',ISO_DEFAULT,Object.keys(ISO).map(k=>[ISO[k].name+(ISO[k].est&&ISO[k].est.length?' *':''),k,k===ISO_DEFAULT?1:0]),'sel'],
+ ['K','K_eff',0.7,null],
+ ['Y','Trigger yield Y₀ (n/J)',3.55e11,null]
+];
+const PH=' <span class="tag ph">placeholder</span>',AS=' <span class="tag as">assumption</span>';
+const ADV=[
+ ['capf','K_eff cap, as a fraction of K_inf'+AS,1],
+ ['chi','χ, conversion efficiency'+PH,0.5],['Ymax','Realistic maximum trigger yield (n/J), set by the neutron source chosen above; also caps the ln-law'+AS,3.55e11],['Pmax','Maximum peak power P_max (W): set from the driver (brick) table and units needed for E; not editable here'+' <span class="tag der">derived</span>',1e21],['Lam','Neutron lifetime Λ override (ns), used when the derive box below is off'+PH,10],['En','Mean neutron energy for Λ (MeV; fission neutrons average about 2)'+PH,2],['td','τ_dis at 1 kg (ns)'+PH,5],
+ ['a','Yield rise per e-fold of power, a'+PH,0.1],['Pref','Reference power P_ref (W)'+PH,1e12],['inert','BeO reflector mass (% of pulse): a shell around the fuel; its thickness gives the albedo β = t/(t+2D), D = 1/(3Σ_tr), plus Be(n,2n) gain minus absorption; BeO 3.010 g/cm³ (PDG); Be-9 and O-16 fission-spectrum cross-sections (JENDL-3.2); reasonably optimistic one-group diffusion estimate'+' <span class="tag pub">your design value</span>',2],['comp','Fuel compression (× solid density). Needs an implosion driver; the beam alone does not compress'+AS,1],['gfus','Fusion gain of the trigger: fusion energy released per joule of coupled driver energy. Only used when a deuteron or LiD-ion driver hits a target containing deuterium (LiD seed ticked): deuterons → D‑D, LiD ions → D‑T. Floor 0.01: beam-target D-T at its optimum gives energy generated ÷ energy lost ≈ 10⁻² in ordinary targets (arXiv:2605.04104); raise it for a thermal burn'+AS,0.01],['floc','Share of a reacting 1 GeV proton’s energy left in the pellet. Published lower bound 0.118: p+²³⁸U at 1 GeV fissions in 1.53 of 1.99 b of reactions, each fission leaving TKE 152 MeV, residues 2.9 MeV (GSI FRS, Bernas et al. 2003; Taïeb et al. 2003). Excludes evaporated light charged particles'+' <span class="tag pub">published</span>',0.118],['fdepMan','Driver energy absorbed in the pellet, for thick-target / custom sources (0 to 1)'+AS,0],
+ ['fuT','LiD seed T_i (keV)'+PH,20],['fuR','LiD density (g/cc)'+PH,500],['fuC','LiD confinement (ps)'+PH,100],['fuH','Share of E_c heating seed'+PH,0.3],['fuN','Fertile fissions per 14 MeV n'+PH,1]
+];
+const mk=(id,l,v,un,sel)=>{
+  let h=`<div class="f"><label for="${id}">${l}</label>`;
+  if(sel==='sel'){h+=`<select id="${id}">${un.map(x=>`<option value="${x[1]}"${x[2]?' selected':''}>${x[0]}</option>`).join('')}</select>`;}
+  else if(un){h+=`<div class="r2"><input type="number" id="${id}" value="${v}" min="0" step="any"><select id="${id}u">${un.map(x=>`<option value="${x[1]}"${x[2]?' selected':''}>${x[0]}</option>`).join('')}</select></div>`;}
+  else h+=`<input type="number" id="${id}" value="${v}" min="0" step="any">`;
+  return h+'</div>';
+};
+$('inputs').innerHTML=IN.map(x=>mk(x[0],x[1],x[2],x[3],x[4])).join('');
+const SEEDS=[
+ ['pp','1 GeV protons into the pellet itself (thin target, set by the pellet size)',-1,'Y₀ = [1 − exp(−ρ⟨L⟩/λ_I)] × ν_thin / E_p, with mean chord ⟨L⟩ = 4R/3, nuclear interaction length λ_I and ν_thin (neutrons per reaction at 1 GeV, Cugnon thin-target multiplicity as used in OSTI 1429713) both read from the selected isotope’s entry in the ISOTOPES table, capped at the thick-target 32 n per proton. Recomputed every time the pellet size or compression changes.'],
+ ['dp','Deuterons at 1 GeV per nucleon into the pellet (per-nucleon superposition)',-1,'Treated as two 1 GeV protons: same neutrons per joule as protons into the pellet. Measured ion yields per GeV are generally at or below protons, so this is an upper bound; a cascade code settles it.'],
+ ['lid','LiD ions (⁷Li + D) at 1 GeV per nucleon into the pellet (per-nucleon superposition)',-1,'Treated as nine 1 GeV nucleons: same neutrons per joule as protons into the pellet. Upper bound for the same reason as deuterons; low-energy Li+D fusion adds nothing measurable at these energies.'],
+ ['el','Electrons ≥25 MeV, bremsstrahlung photoneutrons (thick-target yield × shower fraction in the pellet)',-1,'1.5×10¹² n/s per kW of beam = 1.5×10⁹ n/J for an infinite W target at 25 MeV (Swanson; SLAC‑PUB‑2292). Uranium adds photofission (more neutrons, not quantified in the sources found). About 80× fewer neutrons per joule than 1 GeV protons in a thick U target.'],
+ ['pb','Proton spallation, lead target, 1 GeV: about 20 n per proton',1.25e11,'Y = c_m(E_p − 0.12 GeV), c_m = 22.7 for Pb (Magill & Peerani, as used in OSTI 1429713). Per joule of beam energy.'],
+ ['an','40 n per GeV for reacting 1 GeV protons (thick-uranium figure, inside the published 32–50 range)',-1,'40 n per GeV = 2.50×10¹¹ n/J. Published thick-uranium figures: 32 n per 1 GeV proton for spallation alone (Magill & Peerani) up to 50 for a large uranium assembly including fast fission (Tunnicliffe, Chidley & Fraser 1976, AECL‑5677). These need a target about a metre long, far larger than the pellet, and above 32 the fast fission is counted twice because this model adds the chain separately.'],
+ ['cu','Custom: keep the Y and Y_max typed below',0,'Your own values.']];
+$('inputs').insertAdjacentHTML('beforeend','<div class="f" style="grid-column:1/-1"><label for="seed"><span class="hint" id="seedHint" style="float:right">ⓘ</span>Neutron source / seed ion (sets Y₀ and its realistic maximum)</label><select id="seed">'+SEEDS.map(x=>'<option value="'+x[0]+'">'+x[1]+'</option>').join('')+'</select><small id="seedNote" style="color:var(--mute)"></small></div>');
+function seedSet(){setTimeout(()=>{const h=$('seedHint');if(h)h.title=hq($('seedNote').innerHTML);},0);const iso=ISO[$('fuel').value]||ISO[ISO_DEFAULT];[...$('seed').options].forEach(o=>{const pel=['pp','dp','lid','an'].includes(o.value);o.disabled=pel&&!iso.pellet;});if($('seed').selectedOptions[0].disabled)$('seed').value='el';const sd=SEEDS.find(x=>x[0]===$('seed').value);$('Y').disabled=sd[2]<0;$('Ymax').disabled=sd[2]<0;$('seedNote').innerHTML=sd[3]+(iso.pellet?'':' (1 GeV pellet seeds are not offered for '+iso.name+': its table entry has no thin-target spallation data.)')+' A ²⁵²Cf seed is not offered: it emits 2.3×10¹² n/s per gram (spontaneous fission, Liverpool radiometrics glossary), about 2×10³ n per gram in a 1 ns pulse, negligible. d+Be and d+Li beams: only 0° yields per steradian are published in the sources found (NBS 1977 compilation), not totals, so they are not offered.';if(sd[2]>0){$('Y').value=sd[2];$('Ymax').value=sd[2];}}
+
+$('adv').innerHTML=ADV.map(x=>mk(x[0],x[1],x[2])).join('')+
+ '<div class="f ck"><input type="checkbox" id="lamAuto" checked><label for="lamAuto">Derive Λ from density, cross-sections and assembly size <span class="tag der">derived</span></label></div>'+
+ '<div class="f ck"><input type="checkbox" id="yLn" checked><label for="yLn">Yield rises with peak power (ln-law). Off: no published basis found; neutrons per joule are set by the reaction, not the power <span class="tag as">assumption</span></label></div>'+
+ '<div class="f ck"><input type="checkbox" id="tdAuto" checked><label for="tdAuto">τ_dis self-consistent with the tamper heat: R / √(2E_heat/m_pool), iterated <span class="tag der">derived</span></label></div>'+
+ '<div class="f ck"><input type="checkbox" id="tdScale" checked><label for="tdScale">τ_dis scales as m^(1/3) <span class="tag as">assumption</span></label></div>'+
+ '<div class="f ck"><input type="checkbox" id="capOn"><label for="capOn">Limit K_eff by the fuel K_inf (off: assumes fissile seeding raises K_inf)'+AS+'</label></div>'+
+ '<div class="f ck"><input type="checkbox" id="leakOn" checked><label for="leakOn">Cap K_eff by fuel and assembly size (K_inf × neutron leakage). Untick to assume a K_eff up to 0.9999, as reached in subcritical research: the page then labels K_eff as assumed, not derived from the fuel'+AS+'</label></div>'+
+ '<div class="f ck"><input type="checkbox" id="fuOn"><label for="fuOn">Target contains deuterium (LiD seed). Fusion happens only when the driver beam is deuterons or LiD ions</label></div>';
+
+
+function fmtNear(x,ref){const r=x/ref;if(Math.abs(r-1)<0.01)return (x/1e3).toLocaleString('en',{minimumFractionDigits:3,maximumFractionDigits:3})+' km/s ('+(r*100).toFixed(3)+' % of target)';return fmt(x,'m/s');}
+function fmt(x,unit){
+  if(!isFinite(x))return '—';const a=Math.abs(x);if(a===0)return '0 '+unit;
+  if(unit==='m/s'&&a>=1e3&&a<1e9)return (x/1e3).toLocaleString('en',{maximumFractionDigits:a>=1e5?0:1})+' km/s';
+  const P=['y','z','a','f','p','n','µ','m','','k','M','G','T','P','E','Z','Y'];
+  let e=Math.floor(Math.log10(a)/3);if(e>8||e<-8)return x.toExponential(2).replace('e+','e')+' '+unit;
+  let v=x/Math.pow(1000,e);if(Math.abs(v)>=1000&&e<8){e++;v=x/Math.pow(1000,e);}
+  return v.toFixed(Math.abs(v)>=100?1:Math.abs(v)>=10?2:3)+' '+P[e+8]+unit;
+}
+const fm=kg=>fmt(kg*1000,'g');
+function pc(x){if(!isFinite(x))return '—';const p=x*100;return p===0?'0 %':p>=10?p.toFixed(1)+' %':p>=0.01?p.toFixed(2)+' %':p.toExponential(2)+' %';}
+const ex=x=>x.toExponential(3).replace('e+','e');
+
+// fraction of full chain energy released by time t for a source delivered uniformly over Tp with chain constant tb
+function Fq(t,Tp,tb){
+  if(t<=0)return 0;
+  if(t<=Tp){const x=t/tb,h=x<1e-3?x/2-x*x/6:1-(-Math.expm1(-x))/x;return (t/Tp)*h;}
+  const y=Tp/tb,q=y<1e-6?1-y/2:(-Math.expm1(-y))/y;
+  return 1-Math.exp(-(t-Tp)/tb)*q;
+}
+// Bosch-Hale fits, <sigma v> in cm^3/s
+function bh(T,BG,mrc2,C){
+  const th=T/(1-T*(C[1]+T*(C[3]+T*C[5]))/(1+T*(C[2]+T*(C[4]+T*C[6]))));
+  const xi=Math.pow(BG*BG/(4*th),1/3);
+  return C[0]*th*Math.sqrt(xi/(mrc2*T*T*T))*Math.exp(-3*xi);
+}
+const svDT=T=>bh(T,34.3827,1124656,[1.17302e-9,1.51361e-2,7.51886e-2,4.60643e-3,1.35e-2,-1.0675e-4,1.366e-5]);
+const svDDp=T=>bh(T,31.3970,937814,[5.65718e-12,3.41267e-3,1.99167e-3,0,1.05060e-5,0,0]);
+const svDDn=T=>bh(T,31.3970,937814,[5.43360e-12,5.85778e-3,7.68222e-3,0,-2.96400e-6,0,0]);
+
+// Fusion needs a deuteride driven into a deuteride: deuteron or LiD-ion beam AND deuterium in the target (LiD seed)
+function fusOK(p){return ['dp','lid'].includes(p.seed)&&(p.fuOn||!!p.iso.deut);}
+function fusTrig(p){if(!fusOK(p)||!(p.gfus>0))return null;const lid=p.seed==='lid';return {g:p.gfus,Qn:lid?17.59:7.30,Qr:lid?17.59:3.65,mr:lid?5.03:4.03,fc:lid?3.52/17.59:4.85/7.30,kind:lid?'D‑T (LiD ions)':'D‑D (deuterons)'};}
+function fusion(Ec,p,tdis){
+  const o={on:false,Efus:0,EfisN:0,mhot:0,mseed:0,Efus_c:0,Efus_n:0,mfus:0,nfusn:0};
+  if(!fusOK(p))return o;   // the thermal burn: LiD or deuteron driver into a target holding deuterium (UD3 or the LiD seed)
+  const T=p.fuT,tc=Math.min(p.fuC,tdis);
+  const eth=(NA/M_LiD)*6*1.5*T*keV;
+  const mheat=p.fuH*Ec/eth/1000,mfree=p.m*(1-p.inert);
+  const mseed=Math.min(mfree,mheat);
+  const nD=p.fuR*NA/M_LiD,svp=svDDp(T),svn=svDDn(T),sv=svp+svn,bp=svp/sv;
+  const fdd=-Math.expm1(-nD*sv*tc),tPerD=0.5*fdd*bp,fT=-Math.expm1(-nD*svDT(T)*tc/2),dtPerD=tPerD*fT;
+  const eDD=0.5*fdd*(bp*4.03+(1-bp)*3.27)*MeV,eDT=dtPerD*17.6*MeV,eFis=dtPerD*p.fuN*p.iso.Ef;
+  const ND=mseed*1000*NA/M_LiD,nDD=ND*0.5*fdd,nDT=ND*dtPerD;
+  o.on=true;o.mseed=mseed;o.mhot=mseed;o.Efus=ND*(eDD+eDT);o.EfisN=ND*eFis*Math.max(0,1-mseed/p.m-p.inert);
+  o.Efus_c=nDD*(bp*4.03+(1-bp)*0.82)*MeV+nDT*3.5*MeV;      // charged products: protons, tritons, He-3, alphas
+  o.Efus_n=nDD*(1-bp)*2.45*MeV+nDT*14.1*MeV;               // fusion neutrons
+  o.mfus=(nDD*4+nDT*2)*u;                                   // mass of D (and T) consumed
+  o.nfusn=nDD*(1-bp)+nDT;                                   // number of fusion neutrons
+  return o;
+}
+// Propulsion element fate tree. Prompt fission energy split (MeV): fragments 169.1, neutrons 4.8, gammas 7.0 (sum 180.9)
+// fission energy split and ν now come from the isotope table (Sher & Beck, EPRI NP-1771)
+// Relativistic speed from a classical one: same kinetic energy per kg, ε = ½v², then γ = 1 + ε/c², v = c·√(1 − 1/γ²)
+function relV(vc){const g=1+0.5*vc*vc/(c*c);return c*Math.sqrt(1-1/(g*g));}
+function fragInfo(p){const mf=(p.A+1-p.iso.nu)/2,KE=p.iso.FF*p.iso.Ef/2;return {mf,KE,v:relV(Math.sqrt(2*KE/(mf*u)))};}
+function ledger(p,m,Efis,fu,Eout){
+  const L=p.led,nf=Efis/p.iso.Ef;
+  const mseedU=fu.on?fu.mseed:0,minert=p.inert*m;
+  const mU=Math.max(0,m-mseedU-minert)*(p.iso.uFrac||1);                         // fertile fuel that could fission
+  const mburnRaw=nf*p.A*u,mburn=Math.min(mU,mburnRaw);
+  const mn=Math.min(mburn,nf*p.iso.nu*u),mF=mburn-mn;               // prompt neutrons leave; the rest becomes fragments
+  const EF=p.iso.FF*Efis,EN1=p.iso.FN*Efis,EG=p.iso.FG*Efis;
+  const Ec0=EF+fu.Efus_c,mC=mF+Math.max(0,fu.mfus-fu.nfusn*u);      // charged class: fission fragments + fusion ions (the fusion neutrons' mass is in the neutral class)
+  const mnf=fu.nfusn*u,EN=EN1+fu.Efus_n+EG;                     // neutral class
+  const mT=Math.max(0,m-mburn-fu.mfus);                         // tamper: inert + everything that did not react
+  const mUnr=Math.max(0,mU-mburn)+Math.max(0,mseedU-fu.mfus);
+  const rho=p.iso.rho*(p.comp||1),Rcm=Math.cbrt(3*(m*1000)/(4*Math.PI*rho));
+  const fesc=Math.min(1,3*((L.lam/1000)/rho)/(4*Rcm));
+  const t=L.tauto?1-fesc:L.tov;                                 // share of charged energy that heats the tamper
+  const Efree=(1-t)*Ec0,Eshare=t*Ec0;
+  const mS=t*mC,mPool=mT+mS;                                    // fragments stopped in the target are part of the hot pool: their mass joins it with their energy
+  const PC=L.col*Math.sqrt(2*(mC-mS)*Efree);
+  const Ecap=(1-L.eN)*0.5*EN,EcapFree=L.rN*Ecap,EcapTrap=Ecap-EcapFree,EnEsc=L.eN*0.5*EN;
+  const ET=Eshare+EcapFree+(p.Ebeam||0);                        // tamper heat pool, including the driver (YaEDU) energy the pellet absorbs
+  // Charged share of the hot pool: the energy the pool holds per atom against the energy needed to strip every electron
+  // (Thomas-Fermi total ionisation energy 20.8 eV x Z^(7/3); fission fragments have about half the fuel's Z). Burnup sets the energy per atom.
+  const Zf=p.iso.Z,nT=mT/(p.A*u),nS=mS/(fragInfo(p).mf*u);
+  const Eion=(nT*20.8*Math.pow(Zf,7/3)+nS*20.8*Math.pow(Zf/2,7/3))*1.602e-19;
+  const aU=L.aauto?(Eion>0?Math.min(1,ET/Eion):1):L.a;
+  const kA=aU*L.col,kB=(1-aU)*0.25,kC=(1-aU)*0.5*(1-L.eT)*L.rT*L.col;
+  const base=Math.sqrt(2*mPool*ET),PTa=kA*base,PTb=kB*base,PTc=kC*base;
+  const PN=0.25*Math.sqrt(2*mn*EN1)+0.25*Math.sqrt(2*mnf*fu.Efus_n)+0.25*EG/c;
+  const P=PC+PN+PTa+PTb+PTc,Ve=P/m;
+  const chi=Eout>0?m*Ve*Ve/(2*Eout):0;
+  const vT=mPool>0?Math.sqrt(2*ET/mPool):0,tdis=vT>0?(Rcm/100)/vT:0;
+  const mnn=mn+mnf;
+  return {mseedU,minert,mU,mburnRaw,mUnr,tdis,nf,mburn,mn,mnf,mnn,mF,mC,mT,mS,mPool,aU,Eion,Ec0,EF,EN,EN1,EG,t,fesc,Efree,Eshare,Ecap,EcapFree,EcapTrap,EnEsc,ET,kA,kB,kC,PC,PN,PTa,PTb,PTc,P,Ve,chi,vT,
+          massClosure:(mC+mnn+mT)/m,energyClosure:Eout>0?(Ec0+EN+(p.Ebeam||0))/Eout:1,Ebeam:p.Ebeam||0};
+}
+// K_eff ceiling: nominal K_inf x factor, optionally also limited by first-flight neutron leakage from a sphere of the fuel mass
+// macroscopic cross-sections (1/cm) of the fuel, including deuterium in a deuteride
+function sig(p,rho){const nU=rho*(p.iso.uFrac||1)*NA/p.A,nD=nU*(p.iso.dPer||0),d=p.iso.sD||{t:0,a:0};return {t:(nU*p.iso.st+nD*d.t)*1e-24,a:(nU*p.iso.sa+nD*d.a)*1e-24};}
+// BeO reflector shell from the BeO mass share: thickness t, diffusion coefficient D = 1/(3Σ_tr), albedo β = t/(t+2D) + (Σ_n2n − Σ_a)·t
+function beo(p,R){const rB=3.010,Vs=p.m*p.inert*1000/rB,t=Math.cbrt(R*R*R+3*Vs/(4*Math.PI))-R,n=rB*NA/25.01,
+  St=n*(2.834+2.750)*1e-24,Str=St-n*(2.673*2/(3*9)+2.739*2/(3*16))*1e-24,D=1/(3*Str),S2n=n*0.05383e-24,Sa=n*(0.03565+1.16e-6+0.007629+9.5e-5)*1e-24;
+  return {b:Math.max(0,Math.min(1,t/(t+2*D)+(S2n-Sa)*t)),t,D,S2n,Sa};}
+function capK(p){
+  const kinf=p.iso.kinf,base=p.capOn?Math.min(0.999999999999,kinf*p.capf):0.999999999999;
+  if(!p.leakOn)return {cap:base,leak:null};
+  const rho=p.iso.rho*(p.comp||1),R=Math.cbrt(3*p.m*(1-p.inert)*1000/(4*Math.PI*rho)),lam=1/sig(p,rho).t,refl=beo(p,R).b,pe=(1-refl)/(1+4*R/(3*lam)),kl=kinf*(1-pe);
+  return {cap:Math.min(base,kl),leak:{R,lam,pe,kl,base}};
+}
+// independent check of Fq: integrate the point-kinetics equation dn/dt = -(1-K_p)/L n + s(t) in 400 exact exponential steps per phase
+function chainNumeric(td,Tp,tb){
+  const N=400;let n=0,I=0;
+  const t1=Math.min(td,Tp);
+  for(let i=0;i<N;i++){const dt=t1/N,e=-Math.expm1(-dt/tb),nss=tb/Tp;I+=nss*dt+(n-nss)*tb*e;n+=(nss-n)*e;}
+  if(td>Tp){const dt=(td-Tp)/N,e=-Math.expm1(-dt/tb);for(let i=0;i<N;i++){I+=n*tb*e;n-=n*e;}}
+  return I/tb;
+}
+
+// Neutron lifetime in the assembly, 1/(v·(Σ_a + Σ_s·P_esc)): a neutron ends its life by absorption (fission or capture) or by leaving.
+// P_esc is the same first-flight escape probability used for the K_eff cap. This is the l in dn/dt = -(1-K_p)/l · n.
+// Share of the driver energy E_c absorbed in the pellet (the rest leaves with escaping particles). Sources in the notes.
+function fdepOf(p){
+  const sd=p.seed||'pp',ft=fusTrig(p),add=o=>ft?{f:o.f+ft.g*ft.fc,why:o.why+'; plus trigger fusion '+ft.kind+': gain '+ft.g+' × charged share '+(ft.fc*100).toFixed(1)+' %',fus:ft.g}:o;
+  return add(fdep0(p,sd));
+}
+function fdep0(p,sd){
+  if(sd==='el'){const y=pelletY(p);return {f:y.Pint,why:'electron shower contained in the pellet: 1 − exp(−ρ⟨L⟩/X₀), X₀ = 6.00 g/cm² (PDG, uranium), ρ⟨L⟩ = '+y.rL.toPrecision(3)+' g/cm²; approximation, an EGS or FLUKA run settles it'};}
+  if((sd==='pp'||sd==='dp'||sd==='lid'||sd==='an')&&p.iso.pellet){const y=pelletY(p),S=p.iso.ion,ion=Math.min(1,y.rL*S/1000);return {f:Math.min(1,ion+y.Pint*p.floc),why:'1 GeV protons: ionisation ρ⟨L⟩ × '+S+' MeV cm²/g (PDG minimum) = '+(ion*100).toPrecision(3)+' %, plus '+(y.Pint*100).toPrecision(3)+' % reacting × local share '+p.floc+(p.iso.id==='U238'?' (measured on U‑238)':' (measured on U‑238, applied to '+p.iso.name+' as an approximation)')+'; a cascade code such as FLUKA, PHITS or MCNP6 settles it'};}
+  return {f:p.fdepMan,why:'entered by you for this source'};
+}
+function pelletY(p){
+  const rho=p.iso.rho*(p.comp||1),R=Math.cbrt(3*p.m*(1-p.inert)*1000/(4*Math.PI*rho)),rL=rho*4*R/3,lI=p.iso.lI;
+  const Ep=1e9*1.602176634e-19;
+  if(p.seed==='el'){const X0=6.00,Pint=1-Math.exp(-rL/X0);return {Y:1.5e9*Pint,Pint,rL,n:null,el:true,X0};}   // shower fraction over radiation length X0 = 6.00 g/cm² (PDG, uranium)
+  const Pint=1-Math.exp(-rL/lI);
+  if(p.seed==='an'){const n=Pint*40;return {Y:n/Ep,Pint,rL,n};}                                               // 40 n per reacting-GeV, scaled by the share of protons that react
+  const n=Math.min(Pint*p.iso.nuThin,36.7*0.88);return {Y:n/Ep,Pint,rL,n};
+}
+function core(p){
+  const r=core0(p);
+  r.validM=true;r.validV=true;
+  // a fusion trigger's own fuel must fit in the pulse: D-T burns 5.03 u per 17.59 MeV, D-D 4.03 u per 3.65 MeV (mean of the two branches)
+  const MeVJ=1.602176634e-13,uKg=1.66053907e-27;r.trigMass=fusTrig(p)?fusTrig(p).g*r.Ec/(fusTrig(p).Qr*MeVJ)*fusTrig(p).mr*uKg:0;r.Efus_trig=fusTrig(p)?fusTrig(p).g*r.Ec:0;
+  r.validT=r.trigMass<=p.m;if(!r.validT)r.burnOK=false;                    // model limits: at least 1 µg per pulse, and V_e ≤ 0.1c (non-relativistic formulas)
+  if(!r.validM||!r.validV)r.burnOK=false;                     // searches only accept recipes that pass burnOK, so these are excluded
+  return r;
+}
+function core0(p){
+  const ft=p.ftDone?null:fusTrig(p),MeVJ=1.602176634e-13,Yf=ft?ft.g/(ft.Qn*MeVJ):0;
+  if(ft&&!p.seedPel)p={...p,Y:p.Y+Yf,Ymax:p.Ymax+Yf,ftDone:true};
+  if(p.seedPel){const y=pelletY(p);p={...p,Y:y.Y+Yf,Ymax:y.Y+Yf};const r=core0({...p,seedPel:false,ftDone:true});r.pel=y;r.ft=ft;r.Yf=Yf;return r;}
+  if(!p.tdAuto||!p.led.on)return coreBase(p);
+  const q={...p};let r=coreBase(q);
+  for(let i=0;i<40;i++){const t=r.led.tdis,cu=r.tdis;if(!(t>0&&cu>0))break;const nu=Math.sqrt(cu*t);q.td=q.tdScale?nu/Math.cbrt(q.m):nu;r=coreBase(q);if(Math.abs(Math.log(t/cu))<1e-4)break;}
+  r.tdSelf=true;return r;
+}
+function lifetime(p){
+  const rho=p.iso.rho*(p.comp||1),R=Math.cbrt(3*p.m*(1-p.inert)*1000/(4*Math.PI*rho)),sg=sig(p,rho),bo=beo(p,R);
+  const St=sg.t,Sa=Math.min(St,sg.a),pe=(1-bo.b)/(1+4*R/(3/St));
+  const v=Math.sqrt(2*p.En*MeV/1.675e-27)*100;                      // cm/s
+  const rate=v*(Sa+(St-Sa)*pe);
+  return {l:rate>0?1/rate:p.Lam,R,pe,v,Sa,St,beo:bo};
+}
+// forward model
+function coreBase(p){
+  const tdis=p.tdScale?p.td*Math.cbrt(p.m):p.td;
+  const Ppk=p.P,Ec=Math.min(p.E,Ppk*tdis),bind=Ec===p.E?'E (all coupled)':'P·τ_dis';
+  const F=p.iso,cap=capK(p).cap,Ke=Math.min(p.K,cap),Kp=Ke*(1-F.beta),Mp=1/(1-Kp),lf0=p.lamAuto?lifetime(p):null,Lam=lf0?lf0.l:p.Lam,tb=Lam*Mp;
+  const lnf=p.yLn?1+p.a*Math.log(Math.max(1,Ppk/p.Pref)):1,Yraw=p.Y*lnf,Yeff=Yraw,yCapped=false,S0=Yeff*Ec,tsrc=Ec/Ppk;
+  const Gmax=Yeff*F.Ef*Kp*Mp/F.nu,eta=Fq(tdis,tsrc,tb),G=Gmax*eta;
+  const fu=fusion(Ec,p,tdis),dep=fdepOf(p),Edep=dep.f*Ec;
+  const Efis=G*Ec+fu.EfisN,Eout=Efis+fu.Efus+Edep;
+  const led=ledger({...p,Ebeam:Edep},p.m,Efis,fu,Eout),chiU=p.led.on?led.chi:p.chi;
+  const Ve=relV(p.led.on?led.Ve:Math.sqrt(2*p.chi*Eout/p.m));   // relativistic: never reaches c
+  const burn=Efis/p.iso.Ef*p.A*u/p.m,burnCap=Math.max(0,(p.m*(1-p.inert)-(fu.on?fu.mseed:0))/p.m);
+  return {dep,Edep,Lam,lf0,led,chiU,burnCap,burnOK:burn<=burnCap*(1+1e-12),yCapped,Yraw,tdis,Ppk,Ec,bind,Ke,cap,lk:capK(p).leak,Kp,Mp,tb,Yeff,S0,tsrc,Gmax,eta,G,Gtot:Ec>0?Eout/Ec:0,Eout,Efis,Ve,fu,
+          burn,isp:Ve/g0,tau:p.E/Ppk};
+}
+function solveK(tgt,p){
+  const cap=capK(p).cap,k0=Math.min(0.4,cap/2),N=300,f=k=>core({...p,K:k}).Ve;
+  let best=0,bk=k0;const ks=[],vs=[];
+  for(let i=0;i<=N;i++){const k=k0+(cap-k0)*i/N;ks.push(k);const v=f(k);vs.push(v);if(v>best){best=v;bk=k;}}
+  if(vs[0]>=tgt)return {st:'always',x:k0,best,bk};
+  for(let i=0;i<N;i++)if(vs[i]<tgt&&vs[i+1]>=tgt){
+    let lo=ks[i],hi=ks[i+1];for(let j=0;j<50;j++){const m=(lo+hi)/2;f(m)>=tgt?hi=m:lo=m;}
+    if(!core({...p,K:hi}).burnOK){ // the target needs more fuel than this pulse holds
+      let a=ks[0],b=hi;for(let j=0;j<60;j++){const m=(a+b)/2;core({...p,K:m}).burnOK?a=m:b=m;}
+      return {st:'never',x:a,best:core({...p,K:a}).Ve,bk:a};}
+    return {st:'ok',x:hi,best,bk};}
+  return {st:'never',x:bk,best,bk};
+}
+function solveY(tgt,p){
+  const hi0=p.Ymax,f=y=>core({...p,Y:y}).Ve,best=f(hi0);
+  if(f(1e3)>=tgt)return {st:'always',x:1e3,best};
+  if(best<tgt)return {st:'never',x:hi0,best};
+  let lo=Math.log(1e3),hi=Math.log(hi0);
+  for(let j=0;j<90;j++){const m=(lo+hi)/2;f(Math.exp(m))>=tgt?hi=m:lo=m;}
+  if(!core({...p,Y:Math.exp(hi)}).burnOK){
+    let a=Math.log(1e3),b=hi;for(let j=0;j<60;j++){const m=(a+b)/2;core({...p,Y:Math.exp(m)}).burnOK?a=m:b=m;}
+    return {st:'never',x:Math.exp(a),best:f(Math.exp(a))};}
+  return {st:'ok',x:Math.exp(hi),best};
+}
+function autoSolve0(tgt,p){
+  // Escalates one lever group at a time so the answer changes as little of your recipe as it can. E and fuel are never touched.
+  const cap=capK(p).cap,kz=0;
+  const kgrid=n=>{const a=[];for(let i=0;i<=n;i++)a.push(1-(1-kz)*Math.pow((1-cap)/(1-kz),i/n));return a;};
+  const minY=qs=>{let best=null;if(p.seedPel){for(const q of qs){const r=core(q);if(!r.burnOK||r.eta<p.etaMin||r.Ve<tgt*(1-1e-9))continue;if(!best)best={q:{...q,Y:r.pel.Y},r};}return best;}for(const q of qs){const s=solveY(tgt,q);if(s.st==='never'||s.x>p.Ymax)continue;const q2={...q,Y:s.x},r=core(q2);if(!r.burnOK||r.eta<p.etaMin)continue;if(!best||q2.Y<best.q.Y)best={q:q2,r};}return best;};
+  const s1=solveK(tgt,p);
+  if(s1.st!=='never'){const r1=core({...p,K:s1.x});if(r1.eta>=p.etaMin&&r1.burnOK)return {ok:true,stage:1,ps:{...p,K:s1.x},best:tgt};}
+  let res=minY(kgrid(80).map(K=>({...p,K})));
+  if(res)return {ok:true,stage:2,ps:res.q,best:res.r.Ve};
+  const Pcap=Math.max(p.Pmax,1e6),hi=Math.log(Math.min(p.E/1e-11,Pcap)),lo=Math.log(Math.min(p.E/1e-4,Pcap/1e3)),Ps=[];
+  for(let i=0;i<=24;i++)Ps.push(Math.exp(lo+(hi-lo)*i/24));
+  const sweepM=(m,nk)=>{const L=[],Ks=kgrid(nk);for(const fuOn of [false,true])for(const P of Ps)for(const K of Ks){const q={...p,m,Y:p.Ymax,K,P,fuOn};{const r=core(q);L.push({q,v:(r.eta>=p.etaMin&&r.burnOK)?r.Ve:0});}}L.sort((a,b)=>b.v-a.v);return L;};
+  const pickM=L=>minY(L.filter(x=>x.v>=tgt).slice(0,12).map(x=>x.q));
+  let L=sweepM(p.m,24);res=pickM(L);
+  if(res)return {ok:true,stage:3,ps:res.q,best:res.r.Ve};
+  const L3=L;let bestV=L[0].v,bestAll={v:L[0].v,q:L[0].q};
+  for(let k=1;k<=34;k++){
+    const m=p.m*Math.pow(10,-k/4);if(m<1e-9)break;
+    L=sweepM(m,16);bestV=Math.max(bestV,L[0].v);if(L[0].v>bestAll.v)bestAll={v:L[0].v,q:L[0].q};
+    if(L[0].v>=tgt){
+      const q0=L[0].q;let a=Math.log(m),b=Math.log(m*Math.pow(10,0.25));
+      for(let j=0;j<30;j++){const mid=(a+b)/2;core({...q0,m:Math.exp(mid)}).Ve>=tgt?a=mid:b=mid;}
+      const r2=pickM(sweepM(Math.exp(a),16))||pickM(L);
+      if(r2)return {ok:true,stage:4,ps:r2.q,best:r2.r.Ve};
+    }
+  }
+  // the coarse grids found nothing: refine the best mix by hill climbing mass, peak power and K_eff together
+  let cur={...bestAll.q,Y:p.Ymax},r0=core(cur),v=(r0.eta>=p.etaMin&&r0.burnOK)?r0.Ve:0,sm=0.3,sp=0.3,sk=0.3;
+  for(let it=0;it<600&&sm>1e-5;it++){
+    let imp=false;
+    const tries=[{m:cur.m*Math.exp(sm)},{m:cur.m*Math.exp(-sm)},{P:cur.P*Math.exp(sp)},{P:cur.P*Math.exp(-sp)},{K:1-(1-cur.K)*Math.exp(sk)},{K:1-(1-cur.K)*Math.exp(-sk)}];
+    for(const t of tries){const c={...cur,...t};if(c.K>cap||c.K<kz||c.m>p.m*10||c.P>p.Pmax)continue;const r=core(c);if(r.Ve>v&&r.burnOK&&r.eta>=p.etaMin){cur=c;v=r.Ve;imp=true;}}
+    if(!imp){sm*=0.6;sp*=0.6;sk*=0.6;}
+  }
+  if(v>=tgt){const r3=minY([cur]);if(r3)return {ok:true,stage:4,ps:r3.q,best:r3.r.Ve};}
+  return {ok:false,stage:0,ps:cur,best:v};
+}
+
+// Final step of Auto: with mass, yield and LiD seed fixed, lower the peak power to the least that still reaches the target.
+// At each power the best K_eff is found (V_e is peaked in K_eff), subject to the same realism rules (chain completion, fuel available).
+function shrinkP(q,tgt){
+  const cap=capK(q).cap,kz=0;
+  const ev=(P,K)=>{const r=core({...q,P,K});return (r.eta>=q.etaMin&&r.burnOK)?r.Ve:0;};
+  const bestK=P=>{
+    let bv=0,bk=q.K;
+    const hiL=Math.min(cap,0.99),Ks=[];
+    for(let i=0;i<=120;i++)Ks.push(kz+(hiL-kz)*i/120);
+    if(cap>0.99)for(let i=1;i<=30;i++)Ks.push(1-0.01*Math.pow((1-cap)/0.01,i/30));
+    for(const K of Ks){const v=ev(P,K);if(v>bv){bv=v;bk=K;}}
+    let lo=Math.max(kz,Math.min(1-(1-bk)*1.3,bk-0.01)),hi=Math.min(cap,Math.max(1-(1-bk)*0.75,bk+0.01));
+    const keep=(K,v)=>{if(v>bv){bv=v;bk=K;}return v;};
+    for(let i=0;i<50;i++){const k1=lo+(hi-lo)*0.382,k2=lo+(hi-lo)*0.618;if(keep(k1,ev(P,k1))<keep(k2,ev(P,k2)))lo=k1;else hi=k2;}
+    return {v:bv,K:bk};
+  };
+  const P0=q.P;let feas=P0,infeas=null;
+  if(bestK(P0).v<tgt)return q;
+  for(let i=1;i<=100;i++){const P=P0*Math.pow(10,-i/10);if(bestK(P).v>=tgt)feas=P;else{infeas=P;break;}}
+  if(infeas===null)return {...q,P:feas,K:bestK(feas).K};
+  let a=Math.log(infeas),b=Math.log(feas);
+  for(let i=0;i<40;i++){const m=(a+b)/2;if(bestK(Math.exp(m)).v>=tgt)b=m;else a=m;}
+  feas=Math.exp(b);
+  return {...q,P:feas,K:bestK(feas).K};
+}
+function autoSolve(tgt,p){
+  const a=autoSolve0(tgt,p);
+  if(!a.ok){
+    const ub=upperBound(p,false);
+    if(ub){
+      if(ub.v>=tgt*(1-1e-12)){const q=shrinkP(ub.q,tgt),r=core(q);return {ok:true,stage:5,ps:q,best:r.Ve,shrunk:q.P<ub.q.P*0.999};}
+      return ub.v>a.best?{...a,best:ub.v,ps:ub.q}:a;
+    }
+    // nothing anywhere passes the chain-completion rule: report the best that exists without it, and say so
+    if(a.best<=0&&p.etaMin>0){
+      const t0=autoSolve0(tgt,{...p,etaMin:0});
+      if(!t0.ok){const rb=core(t0.ps);return {...a,best:t0.best,ps:{...t0.ps,etaMin:p.etaMin},relaxed:true,relEta:rb.eta};}
+      // reachable only below the completion guideline: find the highest completion floor at which it still is
+      let lo=0,hi=p.etaMin,bestRes=t0;
+      for(let i=0;i<9;i++){const mid=(lo+hi)/2,t=autoSolve0(tgt,{...p,etaMin:mid});if(t.ok){lo=mid;bestRes=t;}else hi=mid;}
+      const q=shrinkP({...bestRes.ps,etaMin:lo},tgt),r=core(q);
+      return {ok:true,stage:bestRes.stage,ps:{...q,etaMin:lo},best:r.Ve,shrunk:q.P<bestRes.ps.P*0.999,waived:true,userFloor:p.etaMin,relEta:r.eta};
+    }
+    return a;
+  }
+  const q=shrinkP(a.ps,tgt),r=core(q);
+  return {...a,ps:q,best:r.Ve,shrunk:Math.abs(q.P/a.ps.P-1)>1e-3};
+}
+let which='A',hold=null,lastUB=null,lastPs=null,userP=null,G=null;
+function writeRecipe(q){setDropdowns(q);$('K').value=q.K.toPrecision(15);$('Y').value=q.Y.toPrecision(15);$('P').value=+(q.P/+$('Pu').value).toPrecision(15);$('M').value=+(q.m/+$('Mu').value).toPrecision(15);$('fuOn').checked=q.fuOn;}
+const mkHold=()=>({fuel:$('fuel').value,seed:$('seed').value,brick:$('brick').value,Y:$('Y').value,K:$('K').value,P:$('P').value,Pu:$('Pu').value,M:$('M').value,Mu:$('Mu').value,fuOn:$('fuOn').checked});
+const lv=(id,def,lo,hi)=>{const v=parseFloat($(id).value);return isFinite(v)?Math.min(hi,Math.max(lo,v)):def;};
+const val=id=>{const v=parseFloat($(id).value);return isFinite(v)?v:0;};
+const scaled=id=>val(id)*(+$(id+'u').value);
+function params(){
+  return {E:Math.max(1,scaled('E')),Puser:Math.max(1,scaled('P')),P:Math.min(Math.max(1,scaled('P')),pmaxOf(Math.max(1,scaled('E')))),m:Math.max(1e-9,scaled('M')),f:Math.max(1e-6,scaled('F')),iso:ISO[$('fuel').value]||ISO[ISO_DEFAULT],A:(ISO[$('fuel').value]||ISO[ISO_DEFAULT]).A,
+    K:Math.min(0.999999999999,Math.max(0,val('K'))),Y:Math.max(1,val('Y')),capf:Math.min(1,Math.max(0.01,val('capf'))),Ymax:Math.max(1,val('Ymax')),Pmax:pmaxOf(Math.max(1,scaled('E'))),etaMin:0,leakOn:$('leakOn').checked,capOn:$('capOn').checked,
+    chi:Math.min(1,Math.max(0.001,val('chi'))),Lam:Math.max(0.001,val('Lam'))*1e-9,lamAuto:$('lamAuto').checked,En:Math.max(0.01,val('En')),td:Math.max(0.001,val('td'))*1e-9,
+    a:val('a'),Pref:Math.max(1,val('Pref')),inert:Math.min(90,Math.max(0,val('inert')))/100,
+    fuT:Math.max(2,val('fuT')),fuR:Math.max(0.1,val('fuR')),fuC:Math.max(0.1,val('fuC'))*1e-12,
+    fuH:Math.min(1,Math.max(0.001,val('fuH'))),fuN:val('fuN'),
+    yLn:$('yLn').checked,tdScale:$('tdScale').checked,tdAuto:$('tdAuto').checked,gfus:Math.max(0.01,val('gfus')),seedPel:['pp','dp','lid','an','el'].includes($('seed').value)&&(ISO[$('fuel').value]||ISO[ISO_DEFAULT]).pellet,seed:$('seed').value,floc:Math.min(1,Math.max(0,val('floc'))),fdepMan:Math.min(1,Math.max(0,val('fdepMan'))),comp:Math.max(1,val('comp')),fuOn:$('fuOn').checked,
+    led:{on:$('ledOn').checked,col:lv('ledCol',0.9,0.01,1),eN:lv('ledEN',0.5,0,1),rN:lv('ledRN',0.7,0,1),a:lv('ledA',0.5,0,1),eT:lv('ledET',0.3,0,1),rT:lv('ledRT',0.7,0,1),aauto:$('ledAauto').checked,tauto:$('ledTauto').checked,tov:lv('ledTov',1,0,1),lam:lv('ledLam',10,0.1,1e4)}};
+}
+function target(){const un=$('tu').value,v=Math.max(0,val('tv'));return un==='c'?v/100*c:v*(+un);}
+
+/* ==========================================================================================================
+   DRIVER UNIT TABLE ("bricks"): one row per published pulsed-power or laser unit. Fields:
+     E   energy delivered per unit per shot (J)        P    peak power per unit (W), as measured
+     tau pulse length (s), for information            rep  highest repetition rate demonstrated (Hz)
+     life shots demonstrated without failure (null = not reported)   mass  installed kg per unit (null = not found)
+     eta  electric-to-output efficiency (null = not found: the YaEDU block uses your value and says so)
+   P_max of the whole driver = (number of units needed for E) x P x your pulse-compression factor.
+   ========================================================================================================== */
+const BRICKS={
+ ltd800:{name:'Sandia LTD brick, 100 GW cavity (2 × 80 nF, ±100 kV)',E:800,P:5.3e9,tau:100e-9,rep:null,life:6556,mass:26,eta:0.56,
+   src:'800 J per brick; 20 bricks gave 106 GW at 1.03 MA, ~100 ns, 6,556 shots on the cavity (Phys. Rev. Accel. Beams 21, 120401, 2018). Mass: estimate, 31 J/kg from the 2-brick Idaho driver (arXiv:1907.05352). η 0.56 = 0.795 × 0.7: 79.5 % of stored energy reaches the load (Sandia compact 810 kA LTD cavity, Phys. Rev. ST-AB 14, 040401) × 0.7, the upper end of 40–70 % measured induction-cell efficiency (Heavy Ion Fusion programme overview, arXiv:physics/0008166). Only 36 % has arrived by peak current (~100 ns).'},
+ ltd400:{name:'Sandia 1 MA LTD brick (2 × 40 nF, ±100 kV)',E:400,P:2.5e9,tau:100e-9,rep:0.1,life:37000,mass:13,eta:0.56,
+   src:'400 J per brick, 25 kA, ~100 ns; 37,000 shots on a single brick without failure; 1 MV, 1 MA, 0.1 Hz LTD (Sandia LTD reports; OSTI 1141861). P = 25 kA × 100 kV matched-load voltage (derived). Mass: estimate at 31 J/kg. η 0.56 = 0.795 × 0.7: 79.5 % of stored energy reaches the load (Sandia compact 810 kA LTD cavity, Phys. Rev. ST-AB 14, 040401) × 0.7, the upper end of 40–70 % measured induction-cell efficiency (Heavy Ion Fusion programme overview, arXiv:physics/0008166). Only 36 % has arrived by peak current (~100 ns).'},
+ rep800:{name:'Repetitive 800 kA LTD stage brick (2 × 40 nF, ±80 kV)',E:256,P:1.9e9,tau:100e-9,rep:0.1,life:10000,mass:8.3,eta:0.56,
+   src:'34 bricks, 64 GW into 0.1 Ω at ~800 kA, ~100 ns rise, 0.1 Hz, over 10,000 shots without switch failure (Laser and Particle Beams, 2015). Energy ½CV² per brick derived. Mass: estimate at 31 J/kg. η 0.56 = 0.795 × 0.7: 79.5 % of stored energy reaches the load (Sandia compact 810 kA LTD cavity, Phys. Rev. ST-AB 14, 040401) × 0.7, the upper end of 40–70 % measured induction-cell efficiency (Heavy Ion Fusion programme overview, arXiv:physics/0008166). Only 36 % has arrived by peak current (~100 ns).'},
+ eli10:{name:'ELI-NP 10 PW laser arm',E:230,P:9.34e15,tau:23e-15,rep:1/60,life:null,mass:null,eta:0.2,
+   src:'230 J, 23 fs, one shot per minute; 9.34 PW measured (ELI-NP HPLS, arXiv:2105.05494). η 0.2: estimated wall-plug efficiency of a future diode-pumped thulium (BAT) laser, about 20 % (LBNL k-BELLA laser technology workshop report). Today’s flashlamp-pumped chains are far lower: NIF 1.8–2.05 MJ from about 300–477 MJ of electricity, 0.4–0.7 % (Wikipedia, NIF). Mass not found.'},
+ eli01:{name:'ELI-NP 100 TW laser arm',E:2.4,P:1e14,tau:24e-15,rep:10,life:null,mass:null,eta:0.2,
+   src:'2.4 J, 24 fs, 10 Hz (ELI-NP HPLS, arXiv:2105.05494). η 0.2: estimated wall-plug efficiency of a future diode-pumped thulium (BAT) laser, about 20 % (LBNL k-BELLA laser technology workshop report). Today’s flashlamp-pumped chains are far lower: NIF 1.8–2.05 MJ from about 300–477 MJ of electricity, 0.4–0.7 % (Wikipedia, NIF). Mass not found.'}
+};
+document.getElementById('accGrid').innerHTML='<div class="f" style="grid-column:1/-1"><label for="brick"><span class="hint" id="brickHint" style="float:right">ⓘ</span>Driver unit (brick) type: sets the brick fields below, which stay editable</label><select id="brick">'+Object.keys(BRICKS).map(k=>'<option value="'+k+'">'+BRICKS[k].name+'</option>').join('')+'</select><small id="brickNote" style="color:var(--mute)"></small></div>'+'<div class="f"><label for="accC">Compressed pulse length, as a fraction of the driver unit’s own (1 = none; 0.01 = compressed to 1 %, peak power × 100)</label><input type="number" id="accC" value="0.01" min="1" step="any"><small style="color:var(--mute)">your assumption: P_max = units × peak power per unit ÷ this fraction; the compression stage itself is not modelled</small></div>'+'<div class="f"><label for="accRep">Highest rate per unit demonstrated (Hz, 0 = not reported)</label><input type="number" id="accRep" value="0" step="any"><small style="color:var(--mute)">from the table</small></div>'+'<div class="f"><label for="accN">Number of YaEDU units (yours only; no solver changes it)</label><input type="number" id="accN" value="2" min="1" step="1"><small style="color:var(--mute)">your blog: one 1 MWe YaEDU (7 t)</small><button class="btn" id="accSetE" type="button" style="margin-top:6px">Set E to what these units supply</button></div>'+'<div class="f"><label for="accPe">YaEDU electric output per reactor (MWe)</label><input type="number" id="accPe" value="1" step="any"><small style="color:var(--mute)">published: 1 MWe from 3.8 MWt, 4 × 250 kW turbomachines (ru.wikipedia; Habr 2015; en.wikipedia TEM)</small></div>'+'<div class="f"><label for="accRm">Mass per YaEDU unit (kg)</label><input type="number" id="accRm" value="7000" step="any"><small style="color:var(--mute)">published: 7 t installation (ru.wikipedia, ЯЭДУ мегаваттного класса); about 6.8 t reactor + conversion (Habr 2015); your blog budget also 7 t</small></div>'+'<div class="f"><label for="accEta">Electric to beam efficiency</label><input type="number" id="accEta" value="0.56" step="any"><small style="color:var(--mute)">Sandia LTD, from your mission file</small></div>'+'<div class="f"><label for="accEb">Energy per LTD brick (J)</label><input type="number" id="accEb" value="800" step="any"><small style="color:var(--mute)">published: 2 × 80 nF in series (40 nF) at ±100 kV = 800 J (100 GW LTD cavity, Phys. Rev. Accel. Beams 21, 120401, 2018)</small></div>'+'<div class="f"><label for="accPb">Peak power per brick (GW)</label><input type="number" id="accPb" value="5.3" step="any"><small style="color:var(--mute)">published: that 20‑brick cavity gave 106 GW at 1.03 MA over 6,556 shots → 5.3 GW per brick, ~100 ns</small></div>'+'<div class="f"><label for="accMb">Mass per brick, installed (kg)</label><input type="number" id="accMb" value="26" step="any"><small style="color:var(--mute)">estimate from published: 2‑brick Idaho driver, 2.8 kJ in about 91 kg with housing (arXiv:1907.05352) → 31 J/kg → 26 kg for 800 J</small></div>'+'<div class="f"><label for="accLife">Demonstrated switch life (shots)</label><input type="number" id="accLife" value="37000" step="any"><small style="color:var(--mute)">published: 37,000 shots on a single Sandia brick with no switch or capacitor failure; 13,000 on LTD I. Your design goal: about 900 million</small></div>'+'<div class="f"><label for="accBurn">Total burn time (years)</label><input type="number" id="accBurn" value="2.53" step="any"><small style="color:var(--mute)">your blog: 2.53 years of burn</small></div>'+'';
+['accN','accPe','accRm','accEta','accEb','accPb','accLife','accMb','accBurn','accC','accRep'].forEach(id=>document.getElementById(id).addEventListener('input',()=>render()));
+// Upper bound: the maximum of the same search space and realism rules that Auto uses (chain at least η_min complete, burn within the fuel),
+// so it can never come out below Auto. Auto's own search is run with an unreachable target, which makes it return its maximum; it is started from several pulse masses because its final hill climb finds a local maximum.
+function brickSet(){setTimeout(()=>{const h=$('brickHint');if(h)h.title=hq($('brickNote').innerHTML);},0);const b=BRICKS[$('brick').value];$('accEb').value=b.E;$('accPb').value=b.P/1e9;$('accLife').value=b.life==null?0:b.life;$('accMb').value=b.mass==null?0:b.mass;$('accRep').value=b.rep==null?0:b.rep;if(b.eta!=null)$('accEta').value=b.eta;
+  $('brickNote').innerHTML=b.src+(b.eta==null?' <b>Efficiency not found for this unit: the electric-to-output efficiency box keeps your value; check it.</b>':'')+(b.mass==null?' <b>Mass not found: the mass box is 0, so brick mass is not counted.</b>':'');}
+// P_max follows from the driver: units needed for E, times each unit's measured peak power, times your compression factor
+function pmaxOf(E){const g=id=>+document.getElementById(id).value,Eb=g('accEb'),Pb=g('accPb')*1e9,C=Math.min(1,Math.max(1e-6,g('accC')||1));return Math.max(1,Math.ceil(E/Math.max(1e-30,Eb))*Pb/C);}
+function yaedu(p){const g=id=>+document.getElementById(id).value,N=Math.max(1,Math.round(g('accN'))),Pe=g('accPe')*1e6,eta=g('accEta');return {N,supply:N*Pe*eta/p.f,Pel:p.E*p.f/eta,mass:N*g('accRm')};}
+
+// The solvers choose the dropdown entries too: driver beam, driver unit (brick) and fuel isotope.
+// Score of a choice = the highest V_e Auto's own search finds with it (unreachable target, so it returns its maximum).
+function pmaxB(E,b){const C=Math.min(1,Math.max(1e-6,+$('accC').value||1));return Math.max(1,Math.ceil(E/b.E)*b.P/C);}
+function withCombo(p,seed,brick,fuel){
+  const iso=ISO[fuel],pelSeed=['pp','dp','lid','an','el'].includes(seed);if(!iso||(pelSeed&&!iso.pellet))return null;
+  const sd=SEEDS.find(x=>x[0]===seed);if(!sd||seed==='cu')return null;
+  return {...p,iso,A:iso.A,seed,seedPel:pelSeed,Y:pelSeed?p.Y:sd[2],Ymax:pelSeed?p.Ymax:sd[2],Pmax:pmaxB(p.E,BRICKS[brick]),brickId:brick,fuelId:fuel};
+}
+const SCORE=new Map();
+function bestCombo(p){
+  if(!$('pickDD').checked)return null;
+  const score=q=>{if(!q)return -1;const key=JSON.stringify({...q,iso:q.iso.id,led:q.led,acc:[$('accC').value]});if(SCORE.has(key))return SCORE.get(key);let v=-1;for(const m0 of [q.m,1e-5]){const a=autoSolve0(Infinity,{...q,m:m0});if(a&&a.best>v)v=a.best;}if(SCORE.size>500)SCORE.clear();SCORE.set(key,v);return v;};   // two starting masses; results remembered while inputs are unchanged
+  let cur={seed:$('seed').value,brick:$('brick').value,fuel:$('fuel').value};if(cur.seed==='cu')return null;
+  let best=score(withCombo(p,cur.seed,cur.brick,cur.fuel));
+  // driver unit: the one giving the highest P_max for your E (more available peak power can never lower the best V_e, since the searches may use less)
+  const bBest=Object.keys(BRICKS).reduce((a,b)=>pmaxB(p.E,BRICKS[b])>pmaxB(p.E,BRICKS[a])?b:a,cur.brick);cur={...cur,brick:bBest};best=score(withCombo(p,cur.seed,cur.brick,cur.fuel));
+  for(let round=0;round<2;round++){
+    for(const sd of SEEDS.map(x=>x[0]).filter(x=>x!=='cu')){const v=score(withCombo(p,sd,cur.brick,cur.fuel));if(v>best){best=v;cur={...cur,seed:sd};}}
+    let moved=false;for(const f of Object.keys(ISO)){const v=score(withCombo(p,cur.seed,cur.brick,f));if(v>best){best=v;cur={...cur,fuel:f};moved=true;}}
+    if(!moved)break;
+  }
+  return cur;
+}
+function setDropdowns(q){if(q.fuelId)$('fuel').value=q.fuelId;if(q.seed)$('seed').value=q.seed;seedSet();if(q.brickId){$('brick').value=q.brickId;brickSet();}}
+
+// ===== Auto and Upper bound as graphs: V_e against pulse mass, one line per peak power and per dropdown choice =====
+// Every point is the forward model itself, with K_eff at its physics cap (fuel K_inf × neutron leakage from radius, BeO albedo) unless you un-tick that cap.
+function feas(q,bId){const b=BRICKS[bId||$('brick').value]||{},N=+$('accN').value,Pe=+$('accPe').value*1e6,eta=b.eta!=null?b.eta:+$('accEta').value;return q.E<=N*Pe*eta/q.f*(1+1e-9);}
+function lineOf(base,label,fam){
+  const pts=[];for(let i=0;i<=50;i++){const m=Math.pow(10,-9+10*i/50),q={...base,m};q.K=q.leakOn?capK(q).cap:base.K;const r=core(q);pts.push({m,v:r.burnOK&&r.Ve>0?r.Ve:NaN,q});}
+  const ok=feas(base,base.brickId);return {label:label+(ok?'':' — not supplied: E > units × MWe × η ÷ rate'),fam,pts,base,ok};
+}
+function graphSolve(p,tgt,mode){
+  const L=[],cur={seed:p.seed,brick:$('brick').value,fuel:p.iso.id};
+  const PM=p.Pmax;for(const k of [1,0.1,0.01,0.001]){const P=PM*k;L.push(lineOf({...p,P},'P = '+fmt(P,'W')+(k===1?' (P_max)':''),'power'));}
+  for(const sd of SEEDS.map(x=>x[0]).filter(x=>x!=='cu'&&x!==cur.seed)){const q=withCombo(p,sd,cur.brick,cur.fuel);if(q)L.push(lineOf({...q,P:q.Pmax},'driver: '+(SEEDS.find(x=>x[0]===sd)||['',''])[1].split(' (')[0],'driver'));}
+  for(const f of Object.keys(ISO).filter(x=>x!==cur.fuel)){const q=withCombo(p,cur.seed,cur.brick,f);if(q)L.push(lineOf({...q,P:q.Pmax},'fuel: '+ISO[f].name,'fuel'));}
+  for(const b of Object.keys(BRICKS).filter(x=>x!==cur.brick)){const q=withCombo(p,cur.seed,b,cur.fuel);if(q)L.push(lineOf({...q,P:q.Pmax},'unit: '+BRICKS[b].name,'brick'));}
+  // best point overall (upper bound) and the target crossings
+  let best=null;for(const l of L)if(l.ok)for(const pt of l.pts)if(pt.v>0&&(!best||pt.v>best.v))best={...pt,l};
+  const cross=[];
+  if(mode==='A')for(const l of L)if(l.ok)for(let i=0;i<l.pts.length-1;i++){const a=l.pts[i],b=l.pts[i+1];if(!(a.v>0&&b.v>0))continue;if((a.v-tgt)*(b.v-tgt)<=0&&a.v!==b.v){
+    let lo=Math.log(a.m),hi=Math.log(b.m),fa=a.v-tgt,q=null,v=0;
+    for(let k=0;k<50;k++){const mid=(lo+hi)/2,qq={...l.base,m:Math.exp(mid)};qq.K=qq.leakOn?capK(qq).cap:l.base.K;const fm2=core(qq).Ve-tgt;if((fm2<0)===(fa<0)){lo=mid;fa=fm2;}else hi=mid;q=qq;}
+    q={...l.base,m:Math.exp(hi)};q.K=q.leakOn?capK(q).cap:l.base.K;v=core(q).Ve;cross.push({m:q.m,v,q,l});}}
+  let pick,reached=false;
+  if(mode==='A'&&cross.length){pick=cross.reduce((x,y)=>y.m>x.m?y:x);reached=true;}else pick=best;
+  if(best&&!reached){ // refine the best point along its own line (Upper bound, or Auto when no line reaches the target)
+    let lo=Math.log(best.m)-0.45,hi=Math.log(best.m)+0.45;const f=x=>{const q={...best.l.base,m:Math.exp(x)};q.K=q.leakOn?capK(q).cap:best.l.base.K;const r=core(q);return r.burnOK?r.Ve:0;};
+    for(let k=0;k<40;k++){const a=lo+(hi-lo)*0.382,b=lo+(hi-lo)*0.618;if(f(a)>f(b))hi=b;else lo=a;}
+    const q={...best.l.base,m:Math.exp((lo+hi)/2)};q.K=q.leakOn?capK(q).cap:best.l.base.K;const v=core(q).Ve;if(v>best.v)pick={m:q.m,v,q,l:best.l};}
+  if(mode==='A'&&!reached&&pick&&pick.v>=tgt*(1-1e-12))reached=true;   // target touched at a line's peak, between grid points
+  drawGraph(L,tgt,mode,pick,cross);
+  if(!pick)return {q:{...p},v:core(p).Ve,reached:false,label:'(none supplied)',lines:L};
+  return {q:pick.q,v:pick.v,reached,label:pick.l.label,lines:L,edge:pick.m<2e-9||pick.m>9};
+}
+function drawGraph(L,tgt,mode,pick,cross){
+  $('gCard').style.display='';$('gTitle').innerHTML=(mode==='A'?'Auto: the target line crosses these lines; the marked crossing has the largest pulse mass (most thrust)':'Upper bound: the highest point of every line')+' <span class="hint" title="Each line is the forward model swept over pulse mass from 1 µg to 10 kg (log scale; a plotting range, not physics), with K_eff at its physics cap from the fuel’s K_inf and the leakage set by radius and BeO albedo. Blue: peak powers for your current choices. Green: other driver beams. Orange: other fuels. Purple: other driver units. Red dashed: your target V_e. Hover any line for its name.">ⓘ</span>';
+  const W=900,H=380,ml=70,mr=20,mt=12,mb=42,xs=m=>ml+(Math.log10(m)+9)/10*(W-ml-mr);
+  let vmin=Infinity,vmax=0;for(const l of L)for(const p of l.pts)if(p.v>0){vmin=Math.min(vmin,p.v);vmax=Math.max(vmax,p.v);}vmin=Math.min(vmin,tgt);vmax=Math.max(vmax,tgt);
+  const y0=Math.floor(Math.log10(vmin)),y1=Math.ceil(Math.log10(vmax))+(Math.log10(vmax)%1===0?0:0),ys=v=>mt+(1-(Math.log10(v)-y0)/Math.max(1e-9,(y1-y0)))*(H-mt-mb);
+  const col={power:['#4ea1ff','#7fb8ff','#a9cfff','#d0e4ff'],driver:'#3ecf8e',fuel:'#ffa94d',brick:'#b48cff'};let pi=0;
+  let g='<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto">';
+  for(let e=-9;e<=1;e++){const x=xs(Math.pow(10,e));g+='<line x1="'+x+'" y1="'+mt+'" x2="'+x+'" y2="'+(H-mb)+'" stroke="currentColor" stroke-opacity=".12"/><text x="'+x+'" y="'+(H-mb+16)+'" font-size="11" text-anchor="middle" fill="currentColor">'+fm(Math.pow(10,e))+'</text>';}
+  for(let e=y0;e<=y1;e++){const y=ys(Math.pow(10,e));g+='<line x1="'+ml+'" y1="'+y+'" x2="'+(W-mr)+'" y2="'+y+'" stroke="currentColor" stroke-opacity=".12"/><text x="'+(ml-6)+'" y="'+(y+4)+'" font-size="11" text-anchor="end" fill="currentColor">'+fmt(Math.pow(10,e),'m/s')+'</text>';}
+  g+='<text x="'+((W+ml)/2)+'" y="'+(H-6)+'" font-size="12" text-anchor="middle" fill="currentColor">pulse mass m</text>';
+  for(const l of L){const c=l.fam==='power'?col.power[Math.min(3,pi++)]:col[l.fam];let d='',pen=false;for(const p of l.pts){if(p.v>0){d+=(pen?'L':'M')+xs(p.m).toFixed(1)+' '+ys(p.v).toFixed(1);pen=true;}else pen=false;}
+    g+='<path d="'+d+'" fill="none" stroke="'+(l.ok?c:'#888')+'" stroke-dasharray="'+(l.ok?'':'3 4')+'" stroke-width="'+(l.fam==='power'?2.2:1.4)+'" opacity=".9"><title>'+l.label+'</title></path>';}
+  const yt=ys(tgt);g+='<line x1="'+ml+'" y1="'+yt+'" x2="'+(W-mr)+'" y2="'+yt+'" stroke="#ff6b6b" stroke-dasharray="6 4" stroke-width="1.5"><title>your target '+fmt(tgt,'m/s')+'</title></line>';
+  for(const c of cross)g+='<circle cx="'+xs(c.m)+'" cy="'+ys(c.v)+'" r="3" fill="#ff6b6b"><title>'+c.l.label+': '+fm(c.m)+'</title></circle>';
+  if(!pick){$('gSvg').innerHTML=g+'</svg>';return;}
+  if(pick)g+='<circle cx="'+xs(pick.m)+'" cy="'+ys(pick.v)+'" r="7" fill="none" stroke="#fff" stroke-width="2.5"><title>selected: '+pick.l.label+', '+fm(pick.m)+', '+fmt(pick.v,'m/s')+'</title></circle>';
+  $('gSvg').innerHTML=g+'</svg>';
+  $('gLeg').innerHTML='<span style="color:#4ea1ff">━</span> peak powers (your fuel, driver, unit) · <span style="color:#3ecf8e">━</span> other driver beams · <span style="color:#ffa94d">━</span> other fuels · <span style="color:#b48cff">━</span> other driver units · <span style="color:#ff6b6b">┄</span> target · <span style="color:#888">┄</span> not supplied by your YaEDUs · ○ selected point';
+}
+function upperBound(p,holdMass){
+  const ok=r=>r.burnOK&&r.eta>=p.etaMin&&r.Ve>0;let best=null;
+  const consider=q=>{const r=core(q);if(ok(r)&&(!best||r.Ve>best.v))best={q,r,v:r.Ve};};
+  consider({...p});
+  if(holdMass){
+    const cap=capK(p).cap,kz=0,lo=Math.min(p.P,p.Pmax);
+    for(const fuOn of [false,true])for(let i=0;i<=24;i++){const P=lo*Math.pow(p.Pmax/lo,i/24);for(let k=0;k<=24;k++)consider({...p,P,fuOn,Y:p.Ymax,K:1-(1-kz)*Math.pow((1-cap)/(1-kz),k/24)});}
+    if(best){let cur=best.q,sp=0.3,sk=0.3;for(let it=0;it<300&&sp>1e-5;it++){let imp=false;for(const t of [{P:cur.P*Math.exp(sp)},{P:cur.P*Math.exp(-sp)},{K:1-(1-cur.K)*Math.exp(sk)},{K:1-(1-cur.K)*Math.exp(-sk)}]){const c={...cur,...t};if(c.P>p.Pmax||c.K>cap||c.K<kz)continue;const v0=best.v;consider(c);if(best.v>v0){cur=best.q;imp=true;}}if(!imp){sp*=0.6;sk*=0.6;}}}
+  }else{for(const m0 of [p.m,10,1,0.1,0.01]){const a=autoSolve0(Infinity,{...p,m:m0});if(a&&a.ps)consider({...a.ps});}}   // several starting masses, so the answer does not depend on what is in the boxes
+  return best;
+}
+function eNeed(q,tgt){if(core(q).Ve>=tgt)return q.E;let a=q.E,b=q.E;for(let i=0;i<30;i++){b*=2;if(core({...q,E:b}).Ve>=tgt)break;if(b>1000*q.E)return null;}
+  for(let i=0;i<40;i++){const mid=Math.sqrt(a*b);if(core({...q,E:mid}).Ve>=tgt)b=mid;else a=mid;}return b;}
+function rec(p0,ps,r){
+  $('recCard').style.display='';
+  const nm=(id,v)=>id==='fuel'?(ISO[v]||{}).name:id==='seed'?(SEEDS.find(x=>x[0]===v)||['',''])[1]:(BRICKS[v]||{}).name;
+  const rows=[['Fuel isotope',nm('fuel',p0.fuelId||$('fuel').value),nm('fuel',ps.fuelId||ps.iso.id)],['Driver beam',nm('seed',p0.seed),nm('seed',ps.seed)],['Driver unit (brick)',nm('brick',p0.brickId||$('brick').value),nm('brick',ps.brickId||$('brick').value)],['Pulse mass',fm(p0.m),fm(ps.m)],['Peak power',fmt(p0.P,'W'),fmt(ps.P,'W')],['K_eff (used, after the leakage cap)',Math.min(p0.K,capK(p0).cap).toPrecision(4),r.Ke.toPrecision(4)],['Trigger yield Y₀',ex(Math.min(p0.Y,p0.Ymax))+' n/J',ex(r.Yeff)+' n/J'],['LiD seed',p0.fuOn?'on':'off',ps.fuOn?'on':'off'],['Energy per pulse E (always yours)',fmt(p0.E,'J'),fmt(ps.E,'J')]];
+  $('rec').innerHTML='<tr class="sub"><td>Lever</td><td>Your input</td><td>'+(which==='U'?'Upper-bound recipe':which==='A'?'Auto-search recipe':'Used')+'</td></tr>'+rows.map(x=>'<tr><td>'+x[0]+'</td><td>'+x[1]+'</td><td>'+x[2]+'</td></tr>').join('');
+  $('apply').style.display=(which==='U'||which==='A')?'':'none';
+}
+
+function renderFlow(p,r){const J=x=>fmt(x,'J'),KE=0.5*p.m*r.Ve*r.Ve,atoms=p.m*(1-p.inert)*(p.iso.uFrac||1)/(p.A*u),fis=r.Efis/p.iso.Ef,rows=[
+  ['MECHANISM','Pulse gating: source neutrons S = Y_eff·E_c, with E_c = min(E, P·τ_dis)',ex(r.S0)+' n','Higher peak power couples more of E before disassembly D, so S rises before D; fissions then follow from S through the gain equation, only until D (point-kinetics completion '+pc(r.eta)+')'],
+  ['INPUT','Driver energy per pulse E (YaEDU → driver)',J(p.E),'your input'],
+  ['OUTPUT','Coupled into the target before it disassembles, E_c',J(r.Ec),pc(r.Ec/p.E)+' of E; limited by '+(r.bind||'E')],
+  ['OUTPUT','… of which absorbed in the pellet as heat',J(r.Edep||0),pc((r.Edep||0)/Math.max(r.Ec,1e-30))+' of E_c; the rest drives the neutron source and leaves'],
+  ['OUTPUT','Fission energy released',J(r.Efis),'from the neutron chain'+(r.fu&&r.fu.on?' and fusion neutrons':'')],
+  ['OUTPUT','Fusion energy from the trigger (your gain × E_c)',J(r.Efus_trig||0),fusOK(p)?(p.gfus>0?'deuteride driver into deuterium target; charged share heats the pellet, neutrons drive fission or escape':'allowed, but your fusion gain is 0'):'none: needs a deuteron or LiD-ion driver and deuterium in the target'],
+  ['OUTPUT','Fusion energy from the thermal burn',J(r.fu&&r.fu.on?r.fu.Efus:0),r.fu&&r.fu.on?'thermal D‑D → T → D‑T burn of the driver’s LiD in the deuterium-bearing target; set by the seed temperature, density, confinement and heating-share inputs, which are placeholders':'none: needs a LiD or deuteron driver and deuterium in the target'],
+  ['OUTPUT','Total energy in the pulse, E_out',J(r.Eout),'absorbed driver heat + charged trigger-fusion products + fission + seed fusion'],
+  ['OUTPUT','Exhaust kinetic energy ½·m·V_e²',J(KE),pc(KE/Math.max(r.Eout,1e-30))+' of E_out (effective χ); m = '+fm(p.m)+', V_e = '+fmt(r.Ve,'m/s')],
+  ['OUTPUT','Energy not in the exhaust',J(Math.max(0,r.Eout-KE)),'escaping neutrons, gammas, uncollimated and unredirected plasma'],
+  ['OUTPUT','Burnup',pc(fis/Math.max(atoms,1e-30)),'fissions ÷ fissionable atoms: '+ex(fis)+' ÷ '+ex(atoms)],
+  ['OUTPUT','Thrust F = m·V_e·f',fmt(p.m*r.Ve*p.f,'N'),'pulse mass × exhaust velocity × rate']];
+ $('eflow').innerHTML='<div class="lab">Energy per pulse: input versus outputs</div><table style="width:100%;margin-top:6px">'+rows.map(x=>'<tr><td><span class="tag '+(x[0]==='INPUT'?'pub':'der')+'">'+x[0]+'</span></td><td>'+x[1]+' <span class="hint" title="'+hq(x[3])+'">ⓘ</span></td><td style="text-align:right;white-space:nowrap"><b>'+x[2]+'</b></td></tr>').join('')+'</table>';}
+function hq(h){return String(h==null?'':h).replace(/<[^>]*>/g,'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/\s+/g,' ').trim();}
+function hoverizeAll(){
+  document.querySelectorAll('#accGrid .f').forEach(f=>{const sm=f.querySelector('small');const lb=f.querySelector('label');if(sm&&lb&&!sm.id){lb.dataset.note=sm.textContent;sm.remove();}});
+  document.querySelectorAll('label').forEach(lb=>{if(lb.querySelector('input,select')||lb.dataset.done)return;const tags=[...lb.querySelectorAll('.tag')].map(t=>t.outerHTML).join(''),hint=lb.querySelector('.hint');
+    const text=hq(lb.innerHTML.replace(/<span class="tag[^>]*>.*?<\/span>/g,'').replace(/<span class="hint[^>]*>.*?<\/span>/g,'')),note=lb.dataset.note||'';
+    if(text.length<=48&&!note)return;let short=text.split(/: | \(|, | — |\. |; /)[0];if(short.length>48)short=short.slice(0,45)+'…';
+    lb.innerHTML=(hint?hint.outerHTML:'')+H(short)+' '+tags+' <span class="hint" title="'+hq(text+(note?' — '+note:''))+'">ⓘ</span>';lb.dataset.done=1;});
+  document.querySelectorAll('p.note:not([id])').forEach(pn=>{const t=hq(pn.innerHTML),head=(pn.querySelector('b')||{}).textContent||'Note';pn.innerHTML='<span class="hint" title="'+t+'">ⓘ '+H(head.replace(/\.$/,''))+'</span>';});
+  const sn=$('segNote');if(sn){sn.style.display='none';}
+}
+function H(t){return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;');}
+function render(){
+  if(hold&&(which==='K'||which==='A')){$('fuel').value=hold.fuel;$('seed').value=hold.seed;seedSet();$('brick').value=hold.brick;brickSet();$('Y').value=hold.Y;$('K').value=hold.K;$('P').value=hold.P;$('Pu').value=hold.Pu;$('M').value=hold.M;$('Mu').value=hold.Mu;$('fuOn').checked=hold.fuOn;}
+  let p=params();const tgt=target();userP={...p};
+  $('K').disabled=false;$('Y').disabled=!!p.seedPel;
+  $('segNote').title=which==='R'?'Your inputs go straight through the forward model; nothing is changed. The result is compared with your target.':which==='U'?'The fastest exhaust over everything Auto searches (pulse mass, peak power up to P_max, K_eff up to the leakage cap, trigger yield up to its maximum, LiD seed), under the same rules: chain at least η_min complete and burn within the fuel. So it is never below Auto. E, fuel, neutron source, compression and reflector stay as you set them.':which==='A'?'Searches K_eff, peak power, trigger yield, the LiD seed and, as a last resort, pulse mass for a combination that reaches the target, then lowers peak power to the least that still does (K_eff is retuned at each power, chain completion stays above the minimum). Pulse energy and fuel stay as you set them.':which==='K'?'Y₀ and every other input stay fixed; the calculator finds the lowest K_eff that reaches the target.':'K_eff and every other input stay fixed; the calculator finds the smallest trigger neutron yield that reaches the target.';
+  document.querySelectorAll('#seg button').forEach(b=>{b.classList.toggle('on',b.dataset.s===which);b.title=b.dataset.s==='R'?'Your inputs go straight through the forward model; nothing is changed.':b.dataset.s==='A'?'Draws V_e against pulse mass for every peak power and dropdown choice, and picks the crossing with your target at the largest pulse mass (most thrust).':'Draws the same lines and picks their highest point.';});
+  const p0={...p};let autoRes=null,ub=null;G=null;if(which==='A'||which==='U'){G=graphSolve(p,tgt,which);lastUB={q:G.q,v:G.v};ub={q:G.q,v:G.v,r:core(G.q)};autoRes={ok:G.reached,ps:G.q,best:G.v,stage:0};}else $('gCard').style.display='none';
+  let sol=which==='R'?{st:'ok'}:which==='U'?{st:'ok',best:ub.v}:which==='A'?{st:G.reached?'ok':'never',x:G.q.K,best:G.v}:which==='K'?solveK(tgt,p):solveY(tgt,p);
+  const ps=which==='U'&&ub?{...ub.q}:which==='A'?{...autoRes.ps}:{...p};if(which==='K')ps.K=sol.x;else if(which==='Y')ps.Y=sol.x;
+  const adj=[];
+  if(which==='K'&&sol.st==='never'){
+    // K_eff is capped by the fuel, so push the rest of the recipe: first Y, then E
+    if(!hold)hold=mkHold();
+    const kc=capK(p).cap,kz=Math.min(0.4,kc/2);let kBest=kc,yBest=Infinity;
+    for(let i=0;i<=150;i++){const kk=1-(1-kz)*Math.pow((1-kc)/(1-kz),i/150);const s2=solveY(tgt,{...ps,K:kk});if(s2.st!=='never'&&s2.x<yBest){yBest=s2.x;kBest=kk;}}
+    ps.K=kBest;sol={...sol,x:kBest};
+    const sy=solveY(tgt,ps);ps.Y=sy.x;adj.push('Y₀ raised to '+ex(sy.x)+' n/J');$('Y').value=+sy.x.toPrecision(5);
+    if(sy.st!=='never')sol={...sol,st:'ok'};
+    else{sol={...sol,best:sy.best};ps.Y=+hold.Y;$('Y').value=hold.Y;adj.length=0;}
+  }
+  $('Pmax').value=p0.Pmax.toPrecision(4);$('Pmax').disabled=true;
+  p=ps;const r=core(ps);renderFlow(ps,r);
+  if(r.pel){$('Y').value=r.pel.Y.toPrecision(5);$('Ymax').value=r.pel.Y.toPrecision(5);}
+  else if(which==='K')$('K').value=+sol.x.toFixed(4);else if(which==='Y')$('Y').value=+sol.x.toPrecision(5);
+  {const lf=r.lf0||lifetime(p),cm=x=>(x*100).toPrecision(3)+' cm',ns=x=>(x*1e9).toPrecision(3)+' ns';
+   $('geo').innerHTML='<div class="lab">Target geometry and the race against disassembly (read from the model, not an input)</div><div class="note" style="margin-top:6px">Assembly radius <b>'+(lf.R).toPrecision(3)+' cm</b> at '+(p.iso.rho*p.comp).toPrecision(3)+' g/cm³ (compression ×'+p.comp+'; BeO shell '+(lf.beo?(lf.beo.t*10).toPrecision(3)+' mm, albedo '+pc(lf.beo.b):'n/a')+') · neutron mean free path <b>'+(1/lf.St).toPrecision(3)+' cm</b> ('+((1/lf.St)/lf.R).toFixed(2)+' of R) · leakage per flight <b>'+pc(lf.pe)+'</b> · Λ <b>'+ns(r.Lam)+'</b>'+(p.lamAuto?' (derived)':' (your value)')+'<br>Chain time τ<sub>b</sub> <b>'+ns(r.tb)+'</b> vs disassembly τ<sub>dis</sub> <b>'+ns(r.tdis)+'</b>'+(r.tdSelf?' (self-consistent with the tamper heat)':' (your τ_ref scaling)')+' → τ<sub>dis</sub>/τ<sub>b</sub> = <b>'+(r.tdis/r.tb).toFixed(2)+'</b> ('+(r.tdis>r.tb?'chain can run before the target flies apart':'target flies apart before the chain can complete')+')'+'<br>Driver (YaEDU) energy absorbed in the pellet: <b>'+pc(r.dep.f)+'</b> of E_c = '+fmt(r.Edep,'J')+' ('+r.dep.why+'); it heats the pool and is counted in E_out.'+(r.pel&&r.pel.el?'<br>Electron driver in the pellet: areal density ρ⟨L⟩ = '+r.pel.rL.toPrecision(3)+' g/cm² = '+(r.pel.rL/r.pel.X0).toPrecision(3)+' radiation lengths, so '+pc(r.pel.Pint)+' of the shower stays → Y₀ '+r.pel.Y.toExponential(3)+' n/J':'')+(r.pel&&!r.pel.el?'<br>Beam spallation in the pellet: areal density ρ⟨L⟩ = '+r.pel.rL.toPrecision(3)+' g/cm², so '+pc(r.pel.Pint)+' of 1 GeV protons make a nuclear reaction → '+r.pel.n.toPrecision(3)+' n per proton = Y₀ '+r.pel.Y.toExponential(3)+' n/J':'')+'</div>';}
+  {const g=id=>+document.getElementById(id).value,Pe=g('accPe')*1e6,eta=g('accEta'),Eb=g('accEb'),Pbr=g('accPb')*1e9,life=g('accLife'),mb=g('accMb'),burn=g('accBurn');
+   const ya=yaedu(p),Pel=ya.Pel,Nr=Math.ceil(Pel/Pe),NbE=Math.ceil(p.E/Eb),NbP=Math.ceil(p.P/Pbr),Nb=Math.max(NbE,NbP),repU=g('accRep'),C=1/Math.min(1,Math.max(1e-6,g('accC')||1)),banks=repU>0?Math.max(1,Math.ceil(p.f/repU)):1,shots=burn*3.15576e7*p.f,sets=Math.max(1,Math.ceil(shots/life)),f3=x=>x.toExponential(2).replace('e+','e');
+   document.getElementById('acc').innerHTML='Your <b>'+ya.N.toLocaleString()+'</b> YaEDU unit'+(ya.N>1?'s':'')+' ('+f3(ya.mass)+' kg) supply <b>'+f3(ya.supply)+' J</b> of driver energy per pulse at '+f3(p.f)+' Hz. Your E is <b>'+f3(p.E)+' J</b>: '+(p.E<=ya.supply*(1+1e-9)?'covered ✓':'<b style="color:#ff8a8a">'+f3(p.E/ya.supply)+'× more than they supply ✗</b> (E needs '+Nr.toLocaleString()+' units at '+f3(Pel)+' W electric)')+'.<br>Units (bricks): E needs <b>'+f3(NbE)+'</b> firing together, giving at most <b>'+f3(NbE*Pbr*C)+' W</b> peak (P_max'+(C>1?', with the pulse compressed to '+(100/C).toPrecision(3)+' % of its length: ×'+C.toPrecision(3):'')+'); this recipe uses '+f3(p.P)+' W, '+f3(Nb)+' units, '+(mb>0?f3(Nb*mb)+' kg per set':'mass not known')+'.'+(repU>0?(banks>1?' Each unit has fired at most '+(+repU.toPrecision(3))+' Hz, so '+banks+' banks taking turns are needed for '+f3(p.f)+' Hz (×'+banks+' units and mass).':' Rate '+f3(p.f)+' Hz is within the '+repU+' Hz demonstrated.'):' No repetition rate reported for this unit: 1 Hz operation is not demonstrated.')+'<br>Each switch fires once per pulse: the burn needs <b>'+f3(shots/banks)+'</b> shots per unit; '+(life>0?'at the demonstrated '+f3(life)+' that is <b>'+f3(Math.max(1,Math.ceil(shots/banks/life)))+'</b> sets ('+(mb>0?f3(Math.max(1,Math.ceil(shots/banks/life))*Nb*banks*mb)+' kg in all':'mass not known')+')':'no shot life is reported for this unit')+'. '+(life>0?'Switch life needed is '+(shots/banks>life?'<b>'+f3(shots/banks/life)+'×</b> what has been demonstrated':'within what has been demonstrated')+'.':'')+(BRICKS[$('brick').value].eta==null?' <b>Efficiency for this unit is not in the sources found; the YaEDU count uses your η = '+eta+'.</b>':'');}
+  const ok=sol.st!=='never';
+  $('hero').classList.toggle('bad',!ok);
+  const nm=which==='K'?'K_eff':'neutron yield Y';
+  if(which==='R'||which==='U'||which==='A'){}else if(ok){
+    $('hl').textContent='Required '+nm+' for V\u2091 = '+fmt(tgt,'m/s');
+    $('hv').textContent=which==='K'?sol.x.toFixed(4):ex(sol.x)+' n/J';
+    $('hs').innerHTML=(which==='K'?'prompt multiplication <b>M\u209a '+(r.Mp<1e4?r.Mp.toFixed(2):ex(r.Mp))+'</b> · yield '+ex(r.Yeff)+' n/J':'<b>'+(sol.x/9.03e10).toFixed(2)+'×</b> a fission-trigger yield · K_eff '+r.Ke.toFixed(3))+' · '+(sol.st==='always'?'target already met at the minimum':'achieves <b>'+fmt(r.Ve,'m/s')+'</b>');
+  }else{
+    $('hl').textContent='Target not reachable at this recipe';
+    $('hv').textContent='Best: '+fmt(sol.best,'m/s');
+    $('hs').innerHTML='that is '+pc(sol.best/tgt)+' of your target. Raise E or peak power, or lower pulse mass. The control above is set to its best value.';
+  }
+  if(adj.length&&ok){$('hl').textContent='K_eff alone cannot reach '+fmt(tgt,'m/s')+(r.Ke>=r.cap-1e-6?' (held at the '+r.cap.toFixed(3)+' cap)':' (lowest Y₀ found at K_eff '+r.Ke.toFixed(6)+')')+'. Y₀ needed instead';$('hv').textContent=ex(ps.Y)+' n/J';}
+  if(adj.length)$('hs').innerHTML='<b>K_eff alone cannot reach this</b> (maxed at '+r.Ke.toFixed(3)+'). Recipe changed to compensate: <b>'+adj.join(' · ')+'</b> · achieves <b>'+fmt(r.Ve,'m/s')+'</b>';
+  if(which==='A'){
+    const ch=[];
+    if(Math.abs(ps.m/p0.m-1)>1e-3)ch.push('pulse mass '+fm(p0.m)+' → '+fm(ps.m));
+    if(Math.abs(ps.P/p0.P-1)>1e-3)ch.push('peak power '+fmt(p0.P,'W')+' → '+fmt(ps.P,'W'));
+    if(ps.fuOn!==p0.fuOn)ch.push('LiD seed '+(ps.fuOn?'on':'off'));
+    ch.push('K_eff '+ps.K.toFixed(6),'trigger yield '+ex(ps.Y)+' n/J');
+    const burnV=relV(Math.sqrt(2*r.chiU*ps.iso.Ef/(ps.A*u)));
+    $('hl').textContent=ok?'Combination found for Vₑ = '+fmt(tgt,'m/s'):'No realistic combination reaches '+fmt(tgt,'m/s');
+    $('hv').textContent=ok?'K_eff '+ps.K.toFixed(4)+' · Y '+ex(ps.Y):'Best: '+fmtNear(autoRes.best,tgt);
+    $('hs').innerHTML=ok?((['','K_eff alone reaches it. ','K_eff alone was not enough, so the trigger yield was raised too. ','K_eff and yield were not enough, so peak power and the LiD seed were searched too. ','Those were not enough, so pulse mass was reduced as well. ','The step-by-step search missed it, so the wider search (several starting pulse masses, the same one Upper bound uses) found it. '][autoRes.stage]||'')+'Set to: <b>'+ch.join(' · ')+'</b>. Kept: E = '+fmt(ps.E,'J')+', '+ps.iso.name+'.'+(autoRes.shrunk?' Peak power was then lowered to the least that still reaches the target, with K_eff retuned (chain at least '+pc(ps.etaMin)+' complete).':'')+(autoRes.waived?'<br><b>Note:</b> your minimum chain completion of '+pc(autoRes.userFloor)+' cannot be met at this target by any recipe. This is the most complete chain that still reaches it: '+pc(autoRes.relEta)+' of the neutron chain finishes before disassembly.':'')):('With every lever at its realistic limit (trigger yield '+(ps.seedPel?'set by the pellet size':'≤ '+ex(ps.Ymax)+' n/J')+', chain at least '+pc(ps.etaMin)+' complete) the best result is '+fmtNear(autoRes.best,tgt)+'. '+(autoRes.relaxed?(autoRes.best>=tgt*0.999?'It is reachable only by waiving the minimum chain completion: at the settings now shown just '+pc(autoRes.relEta)+' of the neutron chain finishes before disassembly. The settings now shown: pulse mass '+fm(p0.m)+' → '+fm(ps.m)+', peak power '+fmt(ps.P,'W')+', K_eff '+ps.K.toFixed(4)+', trigger yield '+ex(ps.Y)+' n/J.':'That best ignores the minimum chain completion: at it only '+pc(autoRes.relEta)+' of the neutron chain finishes before disassembly.')+' ':'')+(autoRes.best>=tgt*0.999?'':(tgt>burnV?'The target is above the speed the fission energy can supply even if the whole pulse burned, '+fmt(burnV,'m/s')+' at χ = '+ps.chi+(ps.fuOn?' (the LiD seed adds a little fusion energy on top).':'.'):'Even the best mix of K_eff, peak power, LiD seed and pulse mass falls short, so the remaining lever is the energy per pulse E, which stays yours.')));
+  }
+  if(which==='R'||which==='U'||which==='A'){
+    const met=r.Ve>=tgt*(1-1e-9);$('hero').classList.toggle('bad',!met);
+    const line='m '+fm(ps.m)+' · P '+fmt(ps.P,'W')+' · K_eff '+r.Ke.toPrecision(4)+(ps.leakOn?' (cap '+r.cap.toPrecision(4)+')':' <b>(assumed, not derived from the fuel and size)</b>')+' · prompt multiplication M_p '+r.Mp.toPrecision(4)+' (≤ 1/β = '+(1/ps.iso.beta).toPrecision(4)+': delayed neutrons arrive after the pulse) · Y₀ '+ex(r.Yeff)+' n/J · thermal fusion '+(r.fu&&r.fu.on?'on':'off')+' · coupling '+pc(r.Ec/ps.E)+' · chain '+pc(r.eta)+' complete · χ '+r.chiU.toFixed(3);
+    if(which==='R'){$('hl').textContent='Your recipe gives';$('hv').textContent=fmtNear(r.Ve,tgt).replace(/ \(.*$/,'');
+      $('hs').innerHTML='<b>'+pc(r.Ve/tgt)+'</b> of your '+fmt(tgt,'m/s')+' target'+(met?' ✓':'')+'<br>'+line;}
+    else if(which==='A'){$('hl').textContent=G.reached?'Highest-thrust recipe reaching your target':'Target not reached on any graph line';$('hv').textContent=fmtNear(G.v,tgt).replace(/ \(.*$/,'');
+      $('hs').innerHTML=(G.reached?'Crossing of the '+G.label+' line with the target, at the largest pulse mass (most thrust m·V_e·f).':'<b>'+pc(G.v/tgt)+'</b> of your target at best, on the '+G.label+' line.')+'<br>'+line;}
+    else{$('hl').textContent='Upper bound: the highest point of all graph lines';$('hv').textContent=ub?fmtNear(ub.v,tgt).replace(/ \(.*$/,''):'none';
+      const eN=ub?eNeed(ub.q,tgt):null;
+      $('hs').innerHTML=ub?('<b>'+pc(ub.v/tgt)+'</b> of your target'+(met?' ✓':'')+'<br>'+line+(met?'':'<br>With this recipe shape, reaching the target would need E ≈ <b>'+(eN?fmt(eN,'J'):'more than 1000× yours')+'</b> (information only; E stays yours).')):'No recipe meets the realism rules (chain at least '+pc(p.etaMin)+' complete, burn within the fuel).';
+      if(ub&&p.etaMin>0&&ub.r.eta<p.etaMin*1.02){const u0=upperBound({...p,etaMin:0},$('ubHold').checked);if(u0&&u0.v>ub.v*1.001)$('hs').innerHTML+='<br><b>Your chain-completion rule ('+pc(p.etaMin)+') is what limits this.</b> At 0 % the bound would be '+fmt(u0.v,'m/s')+' (pulse '+fm(u0.q.m)+', K_eff '+u0.r.Ke.toPrecision(4)+', '+pc(u0.r.eta)+' of the chain complete).';}}
+    rec(userP,ps,r);
+    if(G&&G.edge)$('hs').innerHTML+='<br><b>Note:</b> the selected point sits at the edge of the plotted mass range (1 µg to 10 kg). That range is for plotting only, so the true maximum may lie beyond it.';
+  } else if(which==='A')rec(userP,ps,r); else $('recCard').style.display='none';
+  lastPs={...ps};
+  if(which==='A'||which==='U'){
+    const save=['K','Y','P','M'].map(id=>$(id).value),sf=$('fuOn').checked,userBrick=$('brick').value;writeRecipe({...ps,P:ps.P});const back=core(params());
+    ['K','Y','P','M'].forEach((id,i)=>$(id).value=save[i]);$('fuOn').checked=sf;$('fuel').value=userP.iso.id;$('seed').value=userP.seed;seedSet();$('brick').value=userBrick;brickSet();$('Y').value=save[1];
+    const rel=Math.abs(back.Ve-r.Ve)/Math.max(r.Ve,1e-30),same=rel<1e-9;
+    $('hs').innerHTML+='<br><span style="color:'+(same?'var(--good)':'#ff8a8a')+'">Round trip: this recipe run forward through Recipe → V<sub>e</sub> gives <b>'+fmt(back.Ve,'m/s')+'</b> '+(same?'(identical, difference '+(rel*100).toExponential(1)+' %) ✓':'(differs by '+pc(rel)+': physics or bookkeeping error, please report) ✗')+'</span>';
+  }
+  // Two tiers: real problems (red) and limits on the recipe that are only information (blue)
+  const bad=[],inf=[];
+  if(r.Ec<p.E*0.999)inf.push('Coupling: '+pc(r.Ec/p.E)+' of E reaches the target before it disassembles ('+r.bind+' is the limit)'+(p.P<p.Pmax*0.999?'. More peak power would couple more, which could lower the K_eff or yield you need.':'; peak power is already at its maximum.'));
+  if(r.tb>r.tdis)inf.push('Chain: '+pc(r.eta)+' of the neutron chain completes (it needs about '+fmt(r.tb,'s')+' to build up and the pulse lasts '+fmt(r.tdis,'s')+'). This only matters if you want a higher completion than your guideline of '+pc(p0.etaMin)+'; raising it would take a shorter Λ, a lower K_eff or a heavier pulse, each of which costs something else.');
+  if(p.Y>p.Ymax*(1+1e-9))bad.push('Trigger yield input '+ex(p.Y)+' n/J exceeds the D-T ceiling of '+ex(p.Ymax)+' n/J and is capped there.');
+  {const ya=yaedu(p);if(p.E>ya.supply*(1+1e-9))bad.push('Energy per pulse E = '+fmt(p.E,'J')+' is more than your '+ya.N+' YaEDU unit'+(ya.N>1?'s':'')+' supply ('+fmt(ya.supply,'J')+' per pulse at '+fmt(p.f,'Hz')+'). Only you can change the number of units or E.');}
+  if(false)bad.push('Peak power exceeds the available maximum of '+fmt(p.Pmax,'W')+' (set by the driver unit table in the accelerator block, the units E needs, and your compression factor).');
+  if(!r.burnOK)bad.push('Fission burn ('+pc(r.burn)+') exceeds the fertile fuel available ('+pc(r.burnCap)+' of the pulse mass: pulse less inert mass and LiD seed), so the energy out cannot be supplied.');
+  if(r.Ve>0.3*c)bad.push('V_e is above 0.3 c: the non-relativistic formula overstates it.');
+  if(r.Ke>=r.cap-1e-6)inf.push('K_eff is at its upper limit of '+r.cap.toPrecision(6)+(r.lk&&r.lk.kl<r.lk.base?' by assembly size: radius '+r.lk.R.toFixed(2)+' cm, neutron mean free path '+r.lk.lam.toFixed(1)+' cm, so '+pc(r.lk.pe)+' of neutrons escape. A heavier pulse or a reflector would raise it.':(p.capOn?' (K_inf × '+p.capf+', editable under Model assumptions).':' (the numerical maximum; the K_inf cap is off).')));
+  $('warn').hidden=!(bad.length||inf.length);
+  $('warn').className='warn'+(bad.length?'':' info');
+  $('warn').textContent=(bad.length?'Problem: '+bad.join(' ')+(inf.length?' ':''):'')+(inf.length?'What limits this recipe (information, not a fault): '+inf.join(' '):'');
+
+  const kp=[['Average thrust',fmt(p.m*r.Ve*p.f,'N'),'m·V_e·f at '+fmt(p.f,'Hz'),''],['Average input power',fmt(p.E*p.f,'W'),'E × pulse rate',''],['Propellant flow',fmt(p.m*p.f*1000,'g/s'),'m × pulse rate',''],['Isp',fmt(r.isp,'s'),pc(r.Ve/c)+' of c',''],['Peak power',fmt(r.Ppk,'W'),'τ = E/P = '+fmt(r.tau,'s'),''],
+   ['Coupled energy E_c',fmt(r.Ec,'J'),pc(r.Ec/p.E)+' of E · '+r.bind,''],['Gain',r.Gtot.toFixed(2)+' ×','G_max '+r.Gmax.toFixed(2)+' × completion '+pc(r.eta),''],
+   ['Energy out',fmt(r.Eout,'J'),'G·E_c'+(p.fuOn?' + LiD':''),''],['Source neutrons S₀',ex(r.S0),'Y_eff '+ex(r.Yeff)+' n/J',''],
+   ['Chain time τ_b',fmt(r.tb,'s'),'vs τ_dis '+fmt(r.tdis,'s'),''],['Burn fraction',pc(r.burn),'of pulse mass','']];
+  $('kpis').innerHTML=kp.map(k=>`<div class="k"><span>${k[0]}</span><b>${k[1]}</b><small>${k[2]}</small></div>`).join('');
+
+  // reality check: constraint checks plus one genuinely independent numerical verification of the chain formula
+  const Ve=r.Ve,rel=(a,b)=>b?Math.abs(a-b)/Math.abs(b):0;
+  const etaNum=chainNumeric(r.tdis,r.tsrc,r.tb),cOK=rel(etaNum,r.eta)<1e-6||Math.abs(etaNum-r.eta)<1e-12;
+  const ceilE=(p.m*(1-p.inert)/(p.A*u))*p.iso.Ef+(r.Edep||0)+(r.fu&&r.fu.on?r.fu.Efus:0),ceil=relV(Math.sqrt(2*r.chiU*ceilE/p.m)),vOK=Ve<=ceil*(1+1e-9);
+  const bOK=r.burn<=1,yOK=p.seedPel||p.Y<=p.Ymax*(1+1e-9),pOK=p.P<=p.Pmax*(1+1e-9),fOK=r.Ec<=p.E*(1+1e-9)&&r.eta<=1+1e-9,xOK=p.led.on?r.chiU<=1+1e-9:p.chi<=169/180+1e-9,mOK=Math.abs(r.led.massClosure-1)<1e-6,eOK=Math.abs(r.led.energyClosure-1)<1e-6;
+  const yaOK=p.E<=yaedu(p).supply*(1+1e-9);
+  const valOK=r.validM&&r.validV&&r.validT;
+  const pass=[cOK,vOK,bOK,yOK,pOK,fOK,xOK,mOK,eOK,yaOK,valOK];
+  const row=(a,b,c2)=>`<tr><td>${a} <span class="hint" title="${hq(b)}">ⓘ</span></td><td>${c2}</td></tr>`;
+  const yn=(b,t)=>(b?'✓ ':'✗ ')+t;
+  $('rt').innerHTML=
+    row('1 · Source neutrons','S₀ = Y_eff · E_c',ex(r.S0))+
+    row('2 · Prompt multiplication','K_p = K_eff(1−β), M_p = 1/(1−K_p)',r.Mp.toFixed(3))+
+    row('3 · Chain time vs disassembly','Λ = '+fmt(r.Lam,'s')+(p.lamAuto?' (derived: leakage '+pc(r.lf0.pe)+' per flight)':' (your value)')+' · τ_b = Λ·M_p ; τ_dis = τ_ref·m^⅓',fmt(r.tb,'s')+' / '+fmt(r.tdis,'s'))+
+    row('4 · Chain completed','η = F(τ_dis ; τ_src, τ_b)',pc(r.eta))+
+    row('5 · Gain','G = Y_eff·E_f·K_p·M_p/ν × η',r.G.toFixed(4)+' ×')+
+    row('6 · Energy out','E_out = G·E_c'+(p.fuOn?' + LiD':''),fmt(r.Eout,'J'))+
+    row('7 · Exhaust velocity','V_e = √(2χ·E_out/m)',fmt(Ve,'m/s'))+
+    row('Solver round-trip (not a physics check)','forward V_e vs target',ok?pc(rel(Ve,tgt)):'target unreachable; best case shown')+
+    row('Chain formula, independent check','η closed form vs step-integrated point kinetics ('+pc(etaNum)+')',yn(cOK,'agree to '+(rel(etaNum,r.eta)).toExponential(1)))+
+    row('V_e ≤ full-burn ceiling','all fuel fissioned + absorbed driver heat + fusion, at χ = '+r.chiU.toPrecision(3)+(p.led.on?' (from the tree)':'')+', relativistic: '+fmt(ceil,'m/s'),yn(vOK,vOK?'holds':'violated'))+
+    row('Burn fraction ≤ 100 %','fissioned mass ÷ pulse mass',yn(bOK,pc(r.burn)))+
+    row('Trigger yield','Y_eff = Y₀ × (1 + a·ln(P/P_ref)) = '+ex(r.Yeff)+' n/J (ln-law '+(p.yLn?'on, no cap':'off')+')',yn(true,'as computed'))+
+    row('Peak power ≤ available','P = '+fmt(p.P,'W')+' vs P_max '+fmt(p.Pmax,'W'),yn(pOK,pOK?'holds':'exceeded'))+
+    row('Cannot couple more than supplied','E_c ≤ E and η ≤ 1',yn(fOK,fOK?'holds':'violated'))+
+    row('K_eff vs the fuel K_inf','K_inf = '+p.iso.kinf.toFixed(2)+(p.capOn?' (cap on)':' (cap off)'),r.Ke<=p.iso.kinf+1e-9?'✓ within K_inf':'⚠ above K_inf: needs fissile seeding the model does not represent')+
+    row(p.led.on?'Tree χ ≤ 1 (momentum cannot beat energy)':'χ ≤ fragment kinetic share',p.led.on?'χ = '+r.chiU.toPrecision(3)+' from the tree':'χ = '+p.chi+' vs 169/180 = 0.94',yn(xOK,xOK?'holds':'violated'))+
+    row('Trigger fuel fits in the pulse','burned fusion fuel ('+fm(r.trigMass)+') ≤ pulse mass (mass conservation). V_e is relativistic, so it cannot reach c',yn(valOK,(r.validT?'':'trigger fuel heavier than the pulse; ')+(valOK?'holds':'searches never pick such a recipe')))+
+    row('YaEDU supply','E ≤ units × MWe × η ÷ rate',yn(yaOK,fmt(yaedu(p).supply,'J')+' per pulse'))+
+    row('Tree mass closure','charged + neutral + tamper = pulse mass',yn(mOK,pc(r.led.massClosure)))+
+    row('Tree energy closure','charged + neutral + absorbed driver energy = E_out',yn(eOK,pc(r.led.energyClosure)));
+  const all=pass.every(Boolean);
+  $('badge').textContent=ok&&all?'Checks pass':ok?'Check flags':'No solution';
+  $('badge').className='badge '+(ok&&all?'ok':'no');
+  $('rtNote').textContent=(which==='R'?'Your recipe is shown as computed by the forward model. ':which==='U'?'The upper-bound recipe was fed back through the forward model. ':ok?'The solved '+(which==='K'?'K_eff':which==='Y'?'yield':'combination')+' was fed back through the forward model. ':'No setting reaches the target, so the forward model shows the best case. ')+'The checks are constraints (burn, yield ceiling, power, coupling, χ) plus an independent step-integration of the chain equations that tests the closed-form completion η. They do not validate the placeholder inputs; see the tags under Model assumptions.';
+  renderLedger(r,p);renderIso(p.iso);
+  $('ledTov').disabled=$('ledTauto').checked;$('ledA').disabled=$('ledAauto').checked;$('Lam').disabled=$('lamAuto').checked;$('chi').disabled=p.led.on;
+  draw(p,ps,r,tgt);
+}
+
+function renderIso(e){const E=f=>e.est&&e.est.includes(f)?' <span class="tag ph">estimate</span>':'',g=(l,v,n)=>'<tr><td>'+l+(n?' <span class="hint" title="'+hq(n)+'">ⓘ</span>':'')+'</td><td>'+v+'</td></tr>';
+  $('isoT').innerHTML=g('Isotope','<b>'+e.name+'</b> (A '+e.A+', Z '+e.Z+')')+g('Solid density ρ'+E('rho'),e.rho+' g/cm³')+g('Prompt ν at ~2 MeV'+E('nu'),e.nu)+g('Delayed fraction β (fast)'+E('beta'),(e.beta*100).toPrecision(4)+' %')+
+   g('Fission-spectrum averages (b)','σ_t '+e.st+' · σ_f '+e.sf+' · σ_c '+e.sc+' · σ_in '+e.sin+' · σ_n,2n '+e.s2n)+g('K_inf used (derived, one-group)',e.kinf.toFixed(3),e.fissile?'fissile: inelastic neutrons still fission, so (ν σ_f + 2σ_n,2n)/(σ_f+σ_c+σ_n,2n). Lower bound with inelastic lost: '+e.kinfLo.toFixed(3)+'. A multigroup or transport calculation settles it':'threshold fissioner: inelastic neutrons fall below threshold, so (ν σ_f + 2σ_n,2n)/(σ_f+σ_c+σ_in+σ_n,2n); lower bound. Upper bound with inelastic kept: '+e.kinfHi.toFixed(3))+g('Prompt energy per fission',(e.Ef/1.602176634e-13).toFixed(2)+' MeV','fragments '+e.efr+' · γ '+e.egp+' · neutrons '+e.enp+' MeV ('+e.epNote+'; Sher & Beck, EPRI NP‑1771)')+g('σ_a (derived)',e.sa.toPrecision(4)+' b','σ_f + σ_c')+
+   g('Stopping power'+E('ion'),e.ion+' MeV cm²/g')+g('Interaction length'+E('lI'),(e.lI==null?'n/a':e.lI+' g/cm²'))+g('Thin-target ν per 1 GeV proton'+E('nuThin'),(e.nuThin==null?'n/a':e.nuThin))+g('Sources','hover ⓘ',e.src);}
+// Fill the fate-tree card from the same ledger that sets V_e
+function renderLedger(r,p){
+  const L=r.led,fi=fragInfo(p),m=p.m,Eo=r.Eout,fu=r.fu;
+  $('ledSum').innerHTML='<b>Tree result:</b> V<sub>e</sub> = P<sub>aft</sub>/m = '+fmt(L.Ve,'m/s')+' · effective χ = m·V<sub>e</sub>²/(2E<sub>out</sub>) = <b>'+L.chi.toPrecision(3)+'</b>'+(p.led.on?' (in use)':' (not in use; the χ box under Model assumptions is)')+
+    '<br><b>Derived from first principles:</b> fission energy split '+pc(p.iso.FF)+' fragments / '+pc(p.iso.FN)+' neutrons / '+pc(p.iso.FG)+' gammas of '+(p.iso.Ef/1.602176634e-13).toFixed(2)+' MeV prompt ('+p.iso.name+', Sher & Beck, EPRI NP‑1771); '+(2*L.nf).toExponential(2).replace('e+','e')+' fragments (2 per fission), each about '+fi.mf.toFixed(1)+' u at '+pc(fi.v/c)+' of c'+
+    '<br><b>Composition:</b> '+pc(L.minert/m)+' inert, '+pc((L.mU+L.mseedU)/m)+' reactable fuel of which '+pc((L.mU+L.mseedU)>0?(L.mburn+(fu.on?fu.mfus:0))/(L.mU+L.mseedU):0)+' reacted before disassembly (the unreacted '+pc(L.mUnr/m)+' of the pulse becomes tamper) · disassembly time: input '+fmt(r.tdis,'s')+', cross-check R/v<sub>T</sub> from the tree '+fmt(L.tdis,'s')+' (rough; the button above sets the input to it)'+
+    '<br><b>Charged share of the hot pool:</b> '+pc(L.aU)+(p.led.aauto?' (pool energy per atom '+fmt(L.ET/((L.mT/(p.A*u)+L.mS/(fragInfo(p).mf*u))*1.602e-19),'eV')+' against '+fmt(L.Eion/((L.mT/(p.A*u)+L.mS/(fragInfo(p).mf*u))*1.602e-19),'eV')+' to strip every electron)':' (your override)')+'<br><b>Fragment energy shared with the tamper:</b> '+pc(L.t)+(p.led.tauto?' (fragment range '+p.led.lam+' mg/cm² against the assembly radius: '+pc(L.fesc)+' escape)':' (your override)')+' · tamper expansion speed '+fmt(L.vT,'m/s');
+  const pm=x=>x==null?'—':pc(x/m),pe=x=>x==null?'—':pc(Eo>0?x/Eo:0),pp=x=>x==null?'—':pc(L.P>0?x/L.P:0);
+  const a=L.aU,eN=p.led.eN,rN=p.led.rN,eT=p.led.eT,rT=p.led.rT,mnn=L.mnn;
+  const react=L.mU+L.mseedU,reacted=L.mburn+(fu.on?fu.mfus:0);
+  const rows=[
+    [0,'<b>Inert mass</b>: cannot fission or fuse (Be reflector, casing), so it is always tamper',L.minert,null,null],
+    [0,'<b>Reactable fuel</b>: '+p.iso.name+(fu.on?', D and Li (LiD seed)':''),react,null,null],
+    [1,'Reacted before disassembly: becomes fission fragments and fusion ions',reacted,null,null],
+    [1,'Unreacted because disassembly came first: becomes tamper',L.mUnr,null,null],
+    [0,'Fission fragments (and fusion ions): charged',L.mC,L.Ec0,null],
+    [1,'Free and fast, directed aft by the nozzle',L.mC-L.mS,L.Efree,L.PC],
+    [1,'Stopped inside the target: mass and energy join the tamper pool below',L.mS,L.Eshare,0],
+    [0,'Neutrals (neutrons and gammas)',mnn,L.EN,null],
+    [1,'Aft neutrals',0.5*mnn,0.5*L.EN,L.PN],
+    [1,'Forward neutrals',0.5*mnn,0.5*L.EN,null],
+    [2,'Escaped to space',0.5*mnn*eN,L.EnEsc,0],
+    [2,'Captured and become charged',0.5*mnn*(1-eN),L.Ecap,null],
+    [3,'Captured, free: heats the tamper, redirected as exhaust',0.5*mnn*(1-eN)*rN,L.EcapFree,0],
+    [3,'Captured, trapped: waste heat',0.5*mnn*(1-eN)*(1-rN),L.EcapTrap,0],
+    [0,'Driver (YaEDU) energy absorbed in the pellet: joins the hot pool below',0,L.Ebeam,null],
+    [0,'Hot pool = tamper (inert mass + unreacted fuel) + the stopped fragments, with their energy the free captured neutral energy and the absorbed driver energy',L.mPool,L.ET,null],
+    [1,'Charged (ionised) share of the pool, redirected aft',a*L.mPool,a*L.ET,L.PTa],
+    [1,'Neutral share of the pool, cannot be redirected',(1-a)*L.mPool,(1-a)*L.ET,null],
+    [2,'Uncharged, moving aft',(1-a)/2*L.mPool,(1-a)/2*L.ET,L.PTb],
+    [2,'Uncharged, moving forward',(1-a)/2*L.mPool,(1-a)/2*L.ET,null],
+    [3,'Flies free',(1-a)/2*eT*L.mPool,(1-a)/2*eT*L.ET,0],
+    [3,'Captured',(1-a)/2*(1-eT)*L.mPool,(1-a)/2*(1-eT)*L.ET,null],
+    [4,'Captured, free: redirected as exhaust',(1-a)/2*(1-eT)*rT*L.mPool,(1-a)/2*(1-eT)*rT*L.ET,L.PTc],
+    [4,'Captured, trapped: waste heat',(1-a)/2*(1-eT)*(1-rT)*L.mPool,(1-a)/2*(1-eT)*(1-rT)*L.ET,0]
+  ];
+  const R='style="text-align:right;font-weight:400;white-space:nowrap"';
+  $('ledT').innerHTML='<tr class="sub"><td>Fate</td><td style="text-align:right">Mass, % of pulse</td><td style="text-align:right">Energy, % of E_out</td><td style="text-align:right">Thrust, %</td></tr>'+
+    rows.map(([d,lab,ma,en,mo])=>`<tr><td style="padding-left:${8+d*18}px;font-weight:400">${lab}</td><td ${R}>${pm(ma)}</td><td ${R}>${pe(en)}</td><td>${pp(mo)}</td></tr>`).join('')+
+    `<tr><td><b>Total</b></td><td ${R}><b>${pc(L.massClosure)}</b></td><td ${R}><b>${pc(L.energyClosure)}</b></td><td>${pc(L.P>0?(L.PC+L.PN+L.PTa+L.PTb+L.PTc)/L.P:0)}</td></tr>`;
+}
+
+function draw(p,ps,r,tgt){
+  const svg=$('ch'),W=800,H=300,ml=74,mr=20,mt=26,mb=46,pw=W-ml-mr,ph=H-mt-mb;
+  const xlo=p.E/1e-4,xhi=p.E/1e-11;
+  const fG=P=>core({...ps,P}).Ve,beam=Math.sqrt(2*p.chi*1.6*p.E/p.m);
+  let vmax=Math.max(tgt,beam);for(let i=0;i<=120;i++)vmax=Math.max(vmax,fG(xlo*Math.pow(xhi/xlo,i/120)));
+  const yhi=Math.pow(10,Math.ceil(Math.log10(vmax||1))),ylo=yhi/1e4;
+  const X=x=>ml+pw*Math.log10(x/xlo)/Math.log10(xhi/xlo),Y=y=>mt+ph*(1-Math.log10(y/ylo)/Math.log10(yhi/ylo));
+  const ticks=(lo,hi)=>{const a=[];for(let e=Math.ceil(Math.log10(lo)-1e-9);e<=Math.floor(Math.log10(hi)+1e-9);e++)a.push(Math.pow(10,e));return a;};
+  let g='';
+  ticks(xlo,xhi).forEach(v=>{g+=`<line x1="${X(v).toFixed(1)}" y1="${mt}" x2="${X(v).toFixed(1)}" y2="${mt+ph}" stroke="#182334"/><text x="${X(v).toFixed(1)}" y="${mt+ph+16}" fill="#8d9ab0" font-size="11" text-anchor="middle">${fmt(v,'W')}</text>`;});
+  ticks(ylo,yhi).forEach(v=>{g+=`<line x1="${ml}" y1="${Y(v).toFixed(1)}" x2="${ml+pw}" y2="${Y(v).toFixed(1)}" stroke="#182334"/><text x="${ml-8}" y="${(Y(v)+4).toFixed(1)}" fill="#8d9ab0" font-size="11" text-anchor="end">${fmt(v,'m/s')}</text>`;});
+  let d='';for(let i=0;i<=240;i++){const x=xlo*Math.pow(xhi/xlo,i/240),y=fG(x);if(!isFinite(y)||y<ylo){d+=' ';continue;}d+=(d===''||d.slice(-1)===' '?'M':'L')+X(x).toFixed(1)+','+Y(Math.min(y,yhi)).toFixed(1);}
+  g+=`<path d="${d.trim()}" fill="none" stroke="#7be0a6" stroke-width="3"/>`;
+  if(beam>=ylo&&beam<=yhi)g+=`<line x1="${ml}" y1="${Y(beam).toFixed(1)}" x2="${ml+pw}" y2="${Y(beam).toFixed(1)}" stroke="#7fd4ff" stroke-dasharray="6,4"/>`;
+  if(tgt>=ylo&&tgt<=yhi)g+=`<line x1="${ml}" y1="${Y(tgt).toFixed(1)}" x2="${ml+pw}" y2="${Y(tgt).toFixed(1)}" stroke="#ff8a3d" stroke-dasharray="2,4"/>`;
+  const xc=X(Math.min(xhi,Math.max(xlo,r.Ppk)));
+  g+=`<line x1="${xc.toFixed(1)}" y1="${mt}" x2="${xc.toFixed(1)}" y2="${mt+ph}" stroke="#b48aff" stroke-dasharray="3,3"/><text x="${xc.toFixed(1)}" y="${mt-8}" fill="#b48aff" font-size="11" text-anchor="middle">your P</text>`;
+  g+=`<text x="${ml+6}" y="${mt+12}" fill="#7be0a6" font-size="11">pulse-gated</text><text x="${ml+86}" y="${mt+12}" fill="#7fd4ff" font-size="11">beam-ignited baseline</text><text x="${ml+240}" y="${mt+12}" fill="#ff8a3d" font-size="11">target</text>`;
+  g+=`<text x="${ml+pw/2}" y="${H-6}" fill="#8d9ab0" font-size="12" text-anchor="middle">Peak power P = E/τ</text>`;
+  svg.innerHTML=g;
+}
+
+['K','Y'].forEach(id=>$(id).addEventListener('input',()=>{hold=null;}));
+['P','Pu','M','Mu','fuOn'].forEach(id=>['input','change'].forEach(ev=>$(id).addEventListener(ev,()=>{hold=null;})));
+$('apply').addEventListener('click',()=>{const q=lastUB&&lastUB.q;if(!q)return;writeRecipe(q);which='R';hold=null;render();});
+['Y','E','Eu'].forEach(id=>['input','change'].forEach(ev=>$(id).addEventListener(ev,()=>{hold=null;})));
+// Switching the target's unit converts the number already typed, so the target itself does not change.
+let tuPrev=$('tu').value,tuExact=null;
+$('tu').addEventListener('change',()=>{
+  const toMs=(v,un)=>un==='c'?v/100*c:v*(+un),now=$('tu').value,v=Math.max(0,val('tv'));
+  const ms=(tuExact&&$('tv').value===tuExact.shown)?tuExact.ms:toMs(v,tuPrev),shown=now==='c'?ms/c*100:ms/(+now);
+  $('tv').value=+shown.toPrecision(6);
+  tuExact={shown:$('tv').value,ms};            // untouched, a round trip returns the exact original
+  tuPrev=now;
+});
+document.querySelectorAll('input,select').forEach(e=>e.addEventListener(e.type==='checkbox'||e.tagName==='SELECT'?'change':'input',render));
+document.querySelectorAll('#seg button').forEach(b=>b.addEventListener('click',()=>{const to=b.dataset.s;if(to==='R'&&(which==='A'||which==='U')&&lastPs)writeRecipe(lastPs);else if(hold){$('fuel').value=hold.fuel;$('seed').value=hold.seed;seedSet();$('brick').value=hold.brick;brickSet();$('Y').value=hold.Y;$('K').value=hold.K;$('P').value=hold.P;$('Pu').value=hold.Pu;$('M').value=hold.M;$('Mu').value=hold.Mu;$('fuOn').checked=hold.fuOn;}which=to;hold=null;render();}));
+$('tdSolve').addEventListener('click',()=>{
+  for(let pass=0;pass<4;pass++){
+    const q=params();let moved=0;
+    for(let i=0;i<60;i++){
+      const rr=core(q),target=rr.led.tdis,cur=rr.tdis;
+      if(!(target>0&&cur>0))break;
+      const nu=Math.sqrt(cur*target);
+      q.td=q.tdScale?nu/Math.cbrt(q.m):nu;moved=Math.abs(Math.log(target/cur));
+      if(moved<1e-4)break;
+    }
+    const old=val('td');$('td').value=(q.td*1e9).toPrecision(6);
+    render();
+    if(Math.abs(Math.log(q.td*1e9/old))<1e-3)break;
+  }
+});
+
+['leakOn','lamAuto','tdAuto','tdScale','ledOn','ledAauto','fuOn','capOn','yLn'].forEach(id=>{const e=$(id);if(e)$('toggles').appendChild(e.closest('.f'));});
+const HOLD_IDS=['Y','K','P','Pu','M','Mu','fuOn'];
+function restoreHold(except){if(!hold)return;if(except!=='fuel')$('fuel').value=hold.fuel;if(except!=='seed')$('seed').value=hold.seed;seedSet();if(except!=='brick')$('brick').value=hold.brick;brickSet();HOLD_IDS.forEach(id=>{if(id===except)return;if(id==='fuOn')$(id).checked=hold.fuOn;else $(id).value=hold[id];});hold=null;}
+['input','change'].forEach(ev=>document.addEventListener(ev,e=>{if(hold&&e.target&&e.target.id)restoreHold(e.target.id);},true));
+$('brick').addEventListener('change',()=>{restoreHold(null);brickSet();render();});brickSet();
+$('accSetE').addEventListener('click',()=>{restoreHold(null);const ya=yaedu(params());const opts=[...$('Eu').options].map(o=>+o.value).filter(v=>v<=ya.supply).sort((x,y)=>y-x),u=opts.length?opts[0]:1;$('Eu').value=String(u);$('E').value=+(ya.supply/u).toPrecision(15);hold=null;render();});
+$('seed').value='lid';
+$('seed').addEventListener('change',()=>{seedSet();render();});$('fuel').addEventListener('change',()=>{seedSet();render();});seedSet();
+hoverizeAll();
+render();
+})();
+</script>
+<div class="card" style="margin:16px"><div class="lab">Sources for the constants <span class="hint" title="U‑238 σ_f(2 MeV) = 0.538 b: IAEA 2017 Neutron Data Standards (Carlson et al., Nucl. Data Sheets 148, 143) · U‑238 σ_t(2 MeV) = 7.15 b, ν = 2.337+0.1521E: ENDF‑136 · U‑238 fission-spectrum averages (σ_t 7.786, σ_in 2.595, σ_f 0.308, σ_c 0.066, σ_n,2n 0.012 b): JENDL‑3.2 via KAERI · Th‑232 fission-spectrum σ_f = 77.4–78.1 mb: Kobayashi, Ann. Nucl. Energy 4 (1977) 177 (EXFOR 20792) · delayed-neutron fractions: IAEA Nuclear Data Section · spallation yields: Magill & Peerani via OSTI 1429713 · ²⁵²Cf: 2.3×10¹² n/s/g · YaEDU: 1 MWe, 3.8 MWt, 7 t (ru.wikipedia; Habr 2015; en.wikipedia TEM) · driver units: Phys. Rev. Accel. Beams 21, 120401 (2018); repetitive 800 kA LTD stage (Laser and Particle Beams 2015); ELI-NP HPLS (arXiv:2105.05494); LTD brick: Sandia LTD reports (37,000 shots); arXiv:1907.05352 (mass) · Th‑232: JENDL‑4.0 · p+U at 1 GeV: GSI FRS (fission 1.53 of 1.99 b, TKE 152 MeV) · electrons: SLAC‑PUB‑2292 · 50 n per GeV in uranium assemblies: AECL‑5677. U-235 and Pu-239 (and U-233 cross sections): JENDL‑3.2 fission-spectrum averages via KAERI n-XS summaries (Courtesy T. Nakagawa, JAERI) · prompt ν linear fits: Walsh &amp; Boldeman, EXFOR 30006 · delayed yields, fast fission: Keepin, LANL (delayed neutrons from fast fission) · Godiva HEU density: Hansen &amp; Paxton, LANL · PDG atomic and nuclear properties (U, Pu) · prompt energy per fission for every isotope: Sher &amp; Beck, EPRI NP‑1771 (1981) · Th thin-target multiplicity: Leray et al., Phys. Rev. C 65, 044621 (2002).Stated approximations: leakage 1/(1+4R/3λ) is diffusion-style (a transport run, e.g. MCNP/OpenMC, settles it); τ_dis = R/√(2E/m) is a scaling estimate (radiation-hydrodynamics with equation-of-state data settles it); chain completion is point kinetics.">ⓘ</span></div></div>
+</body>
+</html>
+
+</body></html>
