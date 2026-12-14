@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>3D Stellar Colonization – Local Interstellar CLoud</title>
+    <title>Proximal Interstellar Nebula (Local Interstellar Cloud)</title>
     <style>
         body { margin: 0; overflow: hidden; background-color: black; color: white; font-family: Arial, sans-serif; }
         #timer {
@@ -10,8 +10,19 @@
             background-color: rgba(0,0,0,0.7); padding: 10px 20px; border-radius: 8px;
             border: 1px solid #444; z-index: 1000;
         }
+        #jump-box {
+            position: absolute; top: 72px; left: 20px; color: white; font-size: 14px;
+            background-color: rgba(0,0,0,0.7); padding: 8px 14px; border-radius: 8px;
+            border: 1px solid #444; z-index: 1000;
+        }
+        #jump-box input {
+            width: 70px; margin-left: 6px; padding: 3px 6px; font-size: 14px;
+            background: #1a1a1a; color: #88ccff; border: 1px solid #555; border-radius: 4px;
+        }
+        #jump-msg { color: #ff7766; font-size: 11px; margin-top: 4px; max-width: 260px; }
+        #jump-msg:empty { display: none; }
         #info-panel {
-            position: absolute; top: 20px; right: 20px; color: white; font-size: 14px;
+            position: absolute; top: 112px; right: 20px; color: white; font-size: 14px;
             background-color: rgba(0,0,0,0.7); padding: 12px 20px; border-radius: 8px;
             border: 1px solid #444; z-index: 1000; min-width: 200px;
             pointer-events: none; backdrop-filter: blur(5px);
@@ -26,8 +37,12 @@
         }
         #info-panel p { margin: 4px 0; }
         .info-value { color: #88ccff; font-weight: bold; }
-        #toggle-info {
+        .info-excluded { color: #ff5555; font-weight: bold; }
+        #top-right {
             position: absolute; top: 20px; right: 20px; z-index: 1001;
+            display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
+        }
+        #toggle-info {
             background-color: rgba(0,0,0,0.7); color: white; border: 1px solid #444;
             border-radius: 30px; padding: 8px 16px; font-size: 14px; cursor: pointer;
             backdrop-filter: blur(5px); transition: 0.2s;
@@ -38,13 +53,6 @@
             display: flex; flex-direction: column; align-items: center; z-index: 1000;
             pointer-events: none;
         }
-        #controls {
-            display: flex; gap: 15px; align-items: center;
-            background-color: rgba(20,20,20,0.8); padding: 10px 20px; border-radius: 40px;
-            backdrop-filter: blur(5px); border: 1px solid #444;
-            pointer-events: auto;
-            margin-bottom: 10px;
-        }
         button {
             padding: 10px 24px; font-size: 16px; font-weight: bold;
             background-color: #2a2a2a; color: white; border: 1px solid #555;
@@ -53,7 +61,10 @@
             pointer-events: auto;
         }
         button:hover { background-color: #3a3a3a; border-color: #888; }
-        #start-pause-btn { background-color: #1e4a2e; border-color: #2e8b57; }
+        #start-pause-btn {
+            background-color: #1e4a2e; border-color: #2e8b57;
+            padding: 8px 16px; font-size: 14px; min-width: 0;
+        }
         #start-pause-btn:hover { background-color: #2e8b57; }
         #journey-log {
             width: 600px; max-width: 90vw; max-height: 150px;
@@ -63,6 +74,7 @@
             pointer-events: auto;
             margin-top: 5px;
         }
+        #journey-log.hidden { display: none; }
         #journey-log h3 {
             margin: 0 0 5px 0; color: #fff; font-size: 12px; text-align: center;
             border-bottom: 1px solid #555; padding-bottom: 3px;
@@ -72,21 +84,44 @@
             border-left: 3px solid #2e8b57; border-radius: 2px;
             font-family: monospace; font-size: 10px;
         }
+        .log-entry.notice { border-left-color: #ff5555; color: #ff9988; }
         .log-entry .dist { color: #ffaa66; }
         .log-entry .time { color: #66ccff; }
+        canvas { touch-action: none; }
+        #notices {
+            position: absolute; top: 20px; left: 50%; transform: translateX(-50%);
+            z-index: 1002; display: flex; flex-direction: column; gap: 6px;
+            max-width: min(520px, 60vw);
+        }
+        .notice {
+            display: flex; align-items: flex-start; gap: 10px;
+            background: rgba(60,10,10,0.85); border: 1px solid #a33; border-radius: 6px;
+            color: #ffcccc; font-size: 12px; padding: 6px 8px 6px 12px;
+        }
+        .notice span { flex: 1; word-break: break-word; }
+        .notice .close {
+            background: none; border: none; color: #ffaaaa; font-size: 16px; line-height: 1;
+            padding: 0 4px; min-width: 0; cursor: pointer;
+        }
+        .notice .close:hover { color: white; background: none; }
     </style>
 </head>
 <body>
-    <div id="timer">Elapsed: 0 years</div>
-    <div id="toggle-info">Hide Info</div>
+    <div id="timer">Elapsed: 0 years @0.2c Delta V</div>
+    <div id="jump-box">
+        <label>Max jump (ly): <input id="jump-input" type="number" step="0.1"></label>
+        <div id="jump-msg"></div>
+    </div>
+    <div id="notices"></div>
+    <div id="top-right">
+        <button id="start-pause-btn">Start</button>
+        <div id="toggle-info">Hide</div>
+    </div>
     <div id="info-panel">
         <h3>Star Info</h3>
         <p>Tap a star to see details</p>
     </div>
     <div id="bottom-area">
-        <div id="controls">
-            <button id="start-pause-btn">Start</button>
-        </div>
         <div id="journey-log">
             <h3>Completed Journeys</h3>
             <div id="log-entries"></div>
@@ -110,27 +145,35 @@
 
         // ============================================================
         // MERGED SYSTEM DATA – one entry per system (using primary component)
+        // Source: Johnston, "List of Nearby Stars: To 26 light years" (johnstonsarchive.net, updated 4 Aug 2022)
+        //   name : your Proxima / constellation navigation name (kept as the identifier)
+        //   cat  : Johnston catalogue name, given only where it differs from `name`
+        //   showName : display `name` instead of the catalogue name (Proxima Leo only)
+        // Displayed names are the catalogue names, except where showName is set.
+        //   cls  : Johnston TY column, given only for brown dwarfs (BD), probable
+        //          brown dwarfs (BD?) and the free-floating planetary-mass object (PJ)
         // ============================================================
         const systems = [
             { name: "Sun", habitable: true, x:0, y:0, z:0, vmag:-26.72 },
             { name: "Proxima Centauri", habitable: true, x:2.945, y:-3.056, z:-0.143, vmag:11.05 },
             { name: "Alpha Centauri A", habitable: false, x:3.126, y:-3.047, z:-0.052, vmag:0.01 },
             { name: "Alpha Centauri B", habitable: false, x:3.125, y:-3.047, z:-0.052, vmag:1.34 },
-            { name: "Proxima Ophiuchi", habitable: false, x:4.958, y:2.980, z:1.449, vmag:9.57 },
-            { name: "Proxima Vela A", habitable: false, x:1.695, y:-6.249, z:0.600, vmag:23.25 },
-            { name: "Proxima Vela B", habitable: false, x:1.699, y:-6.249, z:0.600, vmag:24.07 },
-            
-            { name: "PROXIMA LEO", habitable: true, x:-1.916, y:-3.938, z:6.522, vmag:13.53 },
-            { name: "Proxima Ursa-Mj", habitable: true, x:-3.439, y:-0.308, z:7.553, vmag:7.47 },
+            { name: "Proxima Ophiuchi", cat: "Barnard's star", habitable: false, x:4.958, y:2.980, z:1.449, vmag:9.57 },
+            { name: "Proxima Vela A", cat: "Luhman 16 A", cls: "BD", habitable: false, x:1.695, y:-6.249, z:0.600, vmag:23.25 },
+            { name: "Proxima Vela B", cat: "Luhman 16 B", cls: "BD", habitable: false, x:1.699, y:-6.249, z:0.600, vmag:24.07 },
+            // Restored from Johnston. No V-band magnitude is listed (J = 25.00 only), so vmag is null.
+            { name: "WISE J085510.83-071442.5", cls: "PJ", habitable: false, x:-3.967, y:-5.664, z:2.985, vmag:null },
+            { name: "Proxima Leo", cat: "Wolf 359", showName: true, habitable: true, x:-1.916, y:-3.938, z:6.522, vmag:13.53 },
+            { name: "Proxima Ursa-Mj", cat: "Lalande 21185", habitable: true, x:-3.439, y:-0.308, z:7.553, vmag:7.47 },
             { name: "Sirius A", habitable: false, x:-5.809, y:-6.280, z:-1.338, vmag:-1.43 },
             { name: "Sirius B", habitable: false, x:-5.843, y:-6.317, z:-1.346, vmag:8.44 },
-            { name: "BL Ceti A", habitable: true, x:-2.169, y:0.171, z:-8.544, vmag:12.61 },
-            { name: "BL Ceti B", habitable: false, x:-2.173, y:0.171, z:-8.544, vmag:13.06 },
-            { name: "Proxima Sagittarii", habitable: false, x:9.365, y:1.873, z:-1.733, vmag:10.44 },
-            { name: "Proxima-Andromedae/Ross-248", habitable: false, x:-3.370, y:9.265, z:-3.003, vmag:12.29 },
+            { name: "BL Ceti A", cat: "Luyten 726-8 A", habitable: true, x:-2.169, y:0.171, z:-8.544, vmag:12.61 },
+            { name: "BL Ceti B", cat: "Luyten 726-8 B", habitable: false, x:-2.173, y:0.171, z:-8.544, vmag:13.06 },
+            { name: "Proxima Sagittarii", cat: "Ross 154", habitable: false, x:9.365, y:1.873, z:-1.733, vmag:10.44 },
+            { name: "Proxima-Andromedae/Ross-248", cat: "Ross 248", habitable: false, x:-3.370, y:9.265, z:-3.003, vmag:12.29 },
             { name: "Epsilon Eridani", habitable: true, x:-6.753, y:-1.917, z:-7.811, vmag:3.73 },
-            { name: "Proxima Austrini", habitable: true, x:4.352, y:0.388, z:-9.794, vmag:7.34 },
-            { name: "Proxima Virginis", habitable: true, x:0.014, y:-5.577, z:9.490, vmag:11.16 },
+            { name: "Proxima Austrini", cat: "Lacaille 9352", habitable: true, x:4.352, y:0.388, z:-9.794, vmag:7.34 },
+            { name: "Proxima Virginis", cat: "Ross 128", habitable: true, x:0.014, y:-5.577, z:9.490, vmag:11.16 },
             { name: "EZ Aquarii A", habitable: false, x:4.123, y:4.432, z:-9.315, vmag:13.03 },
             { name: "EZ Aquarii B", habitable: false, x:4.123, y:4.432, z:-9.315, vmag:13.27 },
             { name: "EZ Aquarii C", habitable: false, x:4.123, y:4.432, z:-9.315, vmag:15.07 },
@@ -144,29 +187,29 @@
             { name: "Groombridge 34 B", habitable: false, x:-4.951, y:9.849, z:-3.676, vmag:11.06 },
             { name: "DX Cancri", habitable: false, x:-9.428, y:-2.885, z:6.262, vmag:14.90 },
             { name: "Epsilon Indi A", habitable: true, x:7.259, y:-3.203, z:-8.825, vmag:4.68 },
-            { name: "Epsilon Indi B", habitable: false, x:7.207, y:-3.191, z:-8.799, vmag:24.12 },
-            { name: "Epsilon Indi C", habitable: false, x:7.207, y:-3.191, z:-8.799, vmag:24.12 },
+            { name: "Epsilon Indi B", cls: "BD", habitable: false, x:7.207, y:-3.191, z:-8.799, vmag:24.12 },
+            { name: "Epsilon Indi C", cls: "BD", habitable: false, x:7.207, y:-3.191, z:-8.799, vmag:24.12 },
             { name: "Tau Ceti", habitable: true, x:-3.369, y:0.408, z:-11.412, vmag:3.49 },
             { name: "Luyten 372-58", habitable: true, x:-2.249, y:-6.869, z:-9.559, vmag:13.09 },
             { name: "YZ Ceti", habitable: true, x:-2.040, y:1.192, z:-11.890, vmag:12.10 },
             { name: "Luyten's star", habitable: true, x:-10.262, y:-6.499, z:2.224, vmag:9.85 },
             { name: "Teegarden's star", habitable: true, x:-9.391, y:3.369, z:-7.526, vmag:15.14 },
             { name: "Kapteyn's star", habitable: true, x:-3.460, y:-9.787, z:-7.542, vmag:8.85 },
-            { name: "AX Microscopii", habitable: false, x:9.252, y:0.631, z:-9.036, vmag:6.67 },
-            { name: "DENIS J184504.9-635747 A", habitable: false, x:10.530, y:-5.713, z:-5.211, vmag:17.40 },
-            { name: "DENIS J184504.9-635747 B", habitable: false, x:10.519, y:-5.707, z:-5.205, vmag:13.29 },
+            { name: "AX Microscopii", cat: "Lacaille 8760", habitable: false, x:9.252, y:0.631, z:-9.036, vmag:6.67 },
+            { name: "DENIS J184504.9-635747 A", cls: "BD", habitable: false, x:10.530, y:-5.713, z:-5.211, vmag:17.40 },
+            { name: "DENIS J184504.9-635747 B", cls: "BD", habitable: false, x:10.519, y:-5.707, z:-5.205, vmag:13.29 },
             { name: "Kruger 60 A", habitable: false, x:-3.316, y:12.651, z:-0.001, vmag:9.79 },
             { name: "Kruger 60 B", habitable: false, x:-3.316, y:12.651, z:-0.001, vmag:11.41 },
             { name: "DENIS J104814.7-395606", habitable: false, x:1.904, y:-12.468, z:3.872, vmag:17.39 },
             { name: "Ross 614 A", habitable: false, x:-11.202, y:-7.255, z:-1.447, vmag:11.18 },
             { name: "Ross 614 B", habitable: false, x:-11.202, y:-7.255, z:-1.447, vmag:14.26 },
-            { name: "WISEP J072227.27-054029.9", habitable: false, x:-10.027, y:-8.883, z:1.000, vmag:16.52 },
+            { name: "WISEP J072227.27-054029.9", cls: "BD", habitable: false, x:-10.027, y:-8.883, z:1.000, vmag:16.52 },
             { name: "Wolf 1061", habitable: true, x:12.845, y:0.752, z:5.643, vmag:10.10 },
             { name: "van Maanen's Star", habitable: false, x:-3.996, y:6.424, z:-11.865, vmag:12.40 },
             { name: "Wolf 424 A", habitable: false, x:1.448, y:-4.264, z:13.375, vmag:13.25 },
             { name: "Wolf 424 B", habitable: false, x:1.498, y:-4.410, z:13.832, vmag:13.24 },
             { name: "HD 225213", habitable: false, x:3.311, y:-0.977, z:-13.748, vmag:8.54 },
-            { name: "2MASS J04292568+3806095", habitable: false, x:-13.630, y:4.128, z:-1.799, vmag:13.64 },
+            { name: "2MASS J04292568+3806095", cls: "BD?", habitable: false, x:-13.630, y:4.128, z:-1.799, vmag:13.64 },
             { name: "TZ Arietis", habitable: true, x:-8.480, y:5.369, z:-10.573, vmag:12.31 },
             { name: "BD+68 946", habitable: true, x:-1.883, y:12.448, z:7.856, vmag:9.17 },
             { name: "CD-46 11540", habitable: true, x:14.102, y:-4.310, z:-1.752, vmag:9.37 },
@@ -178,7 +221,7 @@
             { name: "Ross 780", habitable: true, x:4.743, y:6.071, z:-13.148, vmag:10.18 },
             { name: "Luyten 143-23", habitable: false, x:4.928, y:-14.958, z:-0.555, vmag:13.92 },
             { name: "LHS 2", habitable: false, x:-0.258, y:5.986, z:-14.627, vmag:13.77 },
-            { name: "DENIS J025503.3-470049", habitable: false, x:-1.350, y:-8.144, z:-13.563, vmag:22.92 },
+            { name: "DENIS J025503.3-470049", cls: "BD", habitable: false, x:-1.350, y:-8.144, z:-13.563, vmag:22.92 },
             { name: "Groombridge 1618", habitable: false, x:-9.453, y:2.380, z:12.543, vmag:6.59 },
             { name: "Lalande 21258 A", habitable: false, x:-7.099, y:1.444, z:14.263, vmag:8.77 },
             { name: "Lalande 21258 B", habitable: false, x:-7.099, y:1.444, z:14.268, vmag:14.44 },
@@ -194,9 +237,9 @@
             { name: "Altair", habitable: false, x:11.115, y:12.234, z:-2.591, vmag:0.77 },
             { name: "EI Cancri A", habitable: false, x:-11.979, y:-6.249, z:9.985, vmag:14.06 },
             { name: "EI Cancri B", habitable: false, x:-11.943, y:-6.231, z:9.955, vmag:14.92 },
-            { name: "WISE J150649.97+702736.1", habitable: false, x:-3.879, y:11.755, z:11.385, vmag:14.33 },
+            { name: "WISE J150649.97+702736.1", cls: "BD", habitable: false, x:-3.879, y:11.755, z:11.385, vmag:14.33 },
             { name: "G 99-49", habitable: false, x:-15.208, y:-6.951, z:-2.991, vmag:11.31 },
-            { name: "DENIS J081730.0-615520", habitable: false, x:1.737, y:-16.376, z:-4.228, vmag:13.61 },
+            { name: "DENIS J081730.0-615520", cls: "BD", habitable: false, x:1.737, y:-16.376, z:-4.228, vmag:13.61 },
             { name: "LHS 2459", habitable: false, x:-8.104, y:10.814, z:10.538, vmag:10.79 },
             { name: "WISEA J154045.67-510139.3", habitable: false, x:14.713, y:-9.182, z:1.032, vmag:8.96 },
             { name: "LHS 1723", habitable: true, x:-13.929, y:-6.923, z:-8.087, vmag:12.22 },
@@ -205,12 +248,12 @@
             { name: "Stein 2051 B", habitable: false, x:-15.152, y:9.430, z:2.291, vmag:12.43 },
             { name: "Wolf 294", habitable: true, x:-17.560, y:-0.901, z:4.756, vmag:10.02 },
             { name: "LP 816-60", habitable: false, x:13.106, y:7.617, z:-10.308, vmag:11.50 },
-            { name: "2MASS J04163296+3100022", habitable: false, x:-17.453, y:4.188, z:-4.483, vmag:13.09 },
-            { name: "WISE J174124.25+255319.6", habitable: false, x:10.672, y:12.769, z:8.154, vmag:16.53 },
+            { name: "2MASS J04163296+3100022", cls: "BD?", habitable: false, x:-17.453, y:4.188, z:-4.483, vmag:13.09 },
+            { name: "WISE J174124.25+255319.6", cls: "BD", habitable: false, x:10.672, y:12.769, z:8.154, vmag:16.53 },
             { name: "WISEA J183537.82+325945.4", habitable: false, x:8.406, y:15.577, z:5.562, vmag:18.27 },
             { name: "Wolf 1453", habitable: false, x:-15.640, y:-7.947, z:-6.194, vmag:7.95 },
             { name: "HD 42581 A", habitable: true, x:-11.786, y:-13.374, z:-5.944, vmag:8.14 },
-            { name: "HD 42581 B", habitable: false, x:-11.777, y:-13.365, z:-5.939, vmag:14.01 },
+            { name: "HD 42581 B", cls: "BD", habitable: false, x:-11.777, y:-13.365, z:-5.939, vmag:14.01 },
             { name: "Sigma Draconis", habitable: false, x:-3.419, y:17.107, z:7.005, vmag:4.67 },
             { name: "Ross 47", habitable: false, x:-18.114, y:-4.418, z:-3.024, vmag:11.57 },
             { name: "Lalande 27173 A", habitable: false, x:15.009, y:-5.990, z:10.366, vmag:5.64 },
@@ -246,7 +289,7 @@
             { name: "LHS 2090", habitable: false, x:-14.853, y:-7.021, z:12.657, vmag:16.10 },
             { name: "HD 155876 A", habitable: false, x:5.404, y:15.999, z:12.254, vmag:9.93 },
             { name: "HD 155876 B", habitable: false, x:5.404, y:15.999, z:12.254, vmag:10.35 },
-            { name: "LP 944-20", habitable: false, x:-6.865, y:-10.440, z:-16.831, vmag:18.69 },
+            { name: "LP 944-20", cls: "BD", habitable: false, x:-6.865, y:-10.440, z:-16.831, vmag:18.69 },
             { name: "LHS 32", habitable: false, x:-17.584, y:-10.242, z:-5.230, vmag:14.47 },
             { name: "GL Virginis", habitable: false, x:0.658, y:-6.386, z:20.082, vmag:13.90 },
             { name: "G 202-48", habitable: true, x:1.833, y:15.400, z:14.354, vmag:10.17 },
@@ -263,7 +306,7 @@
             { name: "Ross 619", habitable: false, x:-16.964, y:-11.497, z:8.219, vmag:12.83 },
             { name: "Ross 775 A", habitable: false, x:7.070, y:18.976, z:-8.885, vmag:10.30 },
             { name: "LHS 6158 A", habitable: false, x:-14.354, y:-12.127, z:11.807, vmag:10.98 },
-            { name: "WISEP J192841.35+235604.9", habitable: false, x:11.675, y:18.936, z:1.188, vmag:14.34 },
+            { name: "WISEP J192841.35+235604.9", cls: "BD", habitable: false, x:11.675, y:18.936, z:1.188, vmag:14.34 },
             { name: "BD-17 588 A", habitable: true, x:-11.090, y:-4.143, z:-19.001, vmag:10.53 },
             { name: "BD-17 588 B", habitable: false, x:-11.101, y:-4.147, z:-19.019, vmag:11.78 },
             { name: "Ross 671", habitable: false, x:0.902, y:17.581, z:-13.848, vmag:8.64 },
@@ -305,6 +348,73 @@
             { name: "CD-68 47 A", habitable: false, x:8.366, y:-14.413, z:-19.568, vmag:9.82 },
             { name: "G 154-44", habitable: false, x:25.236, y:6.179, z:0.974, vmag:13.48 }
         ];
+
+        // ============================================================
+        // ROUTING EXCLUSIONS
+        // Names may be your Proxima name or the Johnston catalogue name.
+        // ============================================================
+        // Every system whose Johnston type (cls) is in this list is shown but never routed to or from.
+        // BD = brown dwarf, BD? = probable brown dwarf, PJ = free-floating planetary-mass object (WISE 0855).
+        const EXCLUDED_CLASSES = ["BD", "BD?", "PJ"];
+        // Any further individual systems to exclude from routing, e.g. ["Sirius B"]
+        const FORBIDDEN_SYSTEMS = [];
+        // Specific blocked hops, both directions, e.g. [["Sun", "Sirius A"], ["Tau Ceti", "YZ Ceti"]]
+        const FORBIDDEN_ROUTES = [];
+
+        const CLASS_LABELS = {
+            "BD":  "Brown dwarf (Johnston: BD)",
+            "BD?": "Probable brown dwarf (Johnston: BD?)",
+            "PJ":  "Free-floating planetary-mass object (Johnston: PJ)"
+        };
+
+        function findSystem(name) {
+            return systems.findIndex(s => s.name === name || s.cat === name);
+        }
+
+        const forbiddenSystemIdx = new Set();
+        systems.forEach((s, i) => { if (s.cls && EXCLUDED_CLASSES.includes(s.cls)) forbiddenSystemIdx.add(i); });
+        FORBIDDEN_SYSTEMS.forEach(n => {
+            const i = findSystem(n);
+            if (i < 0) console.warn(`FORBIDDEN_SYSTEMS: no star named "${n}"`);
+            else forbiddenSystemIdx.add(i);
+        });
+
+        function routeKey(a, b) { return a < b ? `${a}-${b}` : `${b}-${a}`; }
+        const forbiddenRouteKeys = new Set();
+        FORBIDDEN_ROUTES.forEach(([n1, n2]) => {
+            const a = findSystem(n1), b = findSystem(n2);
+            if (a < 0) console.warn(`FORBIDDEN_ROUTES: no star named "${n1}"`);
+            if (b < 0) console.warn(`FORBIDDEN_ROUTES: no star named "${n2}"`);
+            if (a >= 0 && b >= 0) forbiddenRouteKeys.add(routeKey(a, b));
+        });
+
+        function isForbiddenSystem(i) { return forbiddenSystemIdx.has(i); }
+        function isForbiddenRoute(a, b) { return forbiddenRouteKeys.has(routeKey(a, b)); }
+
+        // ============================================================
+        // DISPLAY NAMES – catalogue names, except Proxima Leo
+        // ============================================================
+        function displayName(i) {
+            const s = systems[i];
+            return s.showName ? s.name : (s.cat || s.name);
+        }
+
+        // ============================================================
+        // Dismissible on-screen notices (used instead of console errors)
+        // ============================================================
+        function notify(msg) {
+            const box = document.createElement('div');
+            box.className = 'notice';
+            const text = document.createElement('span');
+            text.textContent = msg;
+            const close = document.createElement('button');
+            close.className = 'close';
+            close.title = 'Dismiss';
+            close.textContent = '×';
+            close.addEventListener('click', () => box.remove());
+            box.append(text, close);
+            document.getElementById('notices').appendChild(box);
+        }
 
         // ============================================================
         // VMAG to color function
@@ -372,6 +482,8 @@
         controls.dampingFactor = 0.05;
         controls.autoRotate = false;
         controls.enableZoom = true;
+        controls.screenSpacePanning = true;
+        controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };   // two fingers: pinch-zoom + pan
         controls.target.set(0, 0, 0);
         controls.update();
 
@@ -406,10 +518,9 @@ textureLoader.load('https://cdn.eso.org/images/screen/eso0932a.jpg', (texture) =
     backgroundSphere.rotation.x = bgRotX;
     scene.add(backgroundSphere);
     console.log('Background loaded and flipped');
-}, undefined, (err) => {
-    console.error('Background failed to load, using fallback color', err);
+}, undefined, () => {
+    notify('Milky Way background could not be loaded from cdn.eso.org – using a plain dark background.');
     scene.background = new THREE.Color(0x050510);
-
 });
 
 
@@ -421,11 +532,8 @@ textureLoader.load('https://cdn.eso.org/images/screen/eso0932a.jpg', (texture) =
         const cloudOpacity = 0.3;      // 0 = invisible, 1 = fully opaque
         // ============================================================
         const imageUrl = 'https://i.ibb.co/677QPyj6/localcloud.jpg';
-        const img = new Image();
-        img.crossOrigin = 'Anonymous';
-        img.src = imageUrl;
-        img.onload = function() {
-            console.log(`✅ Image loaded: ${img.width} x ${img.height}`);
+        new THREE.TextureLoader().load(imageUrl, (texture) => {
+            const img = texture.image;
             let planeWidth, planeHeight;
             if (img.width >= img.height) {
                 planeWidth = cloudSize;
@@ -435,25 +543,38 @@ textureLoader.load('https://cdn.eso.org/images/screen/eso0932a.jpg', (texture) =
                 planeWidth = cloudSize * (img.width / img.height);
             }
             const geometry = new THREE.PlaneGeometry(planeWidth, planeHeight);
-            const textureLoader = new THREE.TextureLoader();
-            textureLoader.crossOrigin = '';
-            textureLoader.load(imageUrl, (texture) => {
-                const material = new THREE.MeshBasicMaterial({
-                    map: texture,
-                    side: THREE.DoubleSide,
-                    transparent: true,
-                    opacity: cloudOpacity
-                });
-                const plane = new THREE.Mesh(geometry, material);
-                // Position at origin, default orientation faces +Z, which lies in XY plane (galactic plane)
-                plane.position.set(0, 0, 0);
-                scene.add(plane);
-                console.log(`✅ Local cloud plane added (size ${cloudSize} ly, opacity ${cloudOpacity})`);
+            const material = new THREE.MeshBasicMaterial({
+                map: texture,
+                side: THREE.DoubleSide,
+                transparent: true,
+                opacity: cloudOpacity
             });
-        };
-        img.onerror = () => {
-            console.error('❌ Failed to load image');
-        };
+            const plane = new THREE.Mesh(geometry, material);
+            // Position at origin, default orientation faces +Z, which lies in XY plane (galactic plane)
+            plane.position.set(0, 0, 0);
+            scene.add(plane);
+        }, undefined, () => {
+            notify('Local Interstellar Cloud image could not be loaded from i.ibb.co – map shown without it.');
+        });
+
+        // ============================================================
+        // Red X marker for excluded systems (always faces the camera)
+        // ============================================================
+        const redXTexture = (() => {
+            const c = document.createElement('canvas');
+            c.width = c.height = 64;
+            const g = c.getContext('2d');
+            g.strokeStyle = '#ff2222';
+            g.lineWidth = 9;
+            g.lineCap = 'round';
+            g.beginPath();
+            g.moveTo(10, 10); g.lineTo(54, 54);
+            g.moveTo(54, 10); g.lineTo(10, 54);
+            g.stroke();
+            return new THREE.CanvasTexture(c);
+        })();
+        // depthTest off + high renderOrder: never hidden behind a star, ring, the cloud plane or the background
+        const redXMaterial = new THREE.SpriteMaterial({ map: redXTexture, transparent: true, depthWrite: false, depthTest: false });
 
         // ============================================================
         // Create stars and bright green orbit rings for habitable stars
@@ -504,9 +625,18 @@ textureLoader.load('https://cdn.eso.org/images/screen/eso0932a.jpg', (texture) =
                 scene.add(ring2);
             }
 
+            // If excluded from routing, put a red X through it
+            if (isForbiddenSystem(idx)) {
+                const x = new THREE.Sprite(redXMaterial);
+                x.scale.set(0.4, 0.4, 1);
+                x.position.set(sys.x, sys.y, sys.z);
+                x.renderOrder = 999;
+                scene.add(x);
+            }
+
             // Label – initially invisible
             const div = document.createElement('div');
-            div.textContent = sys.name;
+            div.textContent = displayName(idx);
             div.style.color = 'rgba(255,255,255,0.9)';
             div.style.fontSize = '10px';
             div.style.fontWeight = '300';
@@ -524,6 +654,29 @@ textureLoader.load('https://cdn.eso.org/images/screen/eso0932a.jpg', (texture) =
         });
 
         // ============================================================
+        // Info panel
+        // ============================================================
+        let selectedIdx = null;
+
+        function showInfo(sysIdx) {
+            const sys = systems[sysIdx];
+            const pos = systemPositions[sysIdx];
+            const alt = (sys.showName && sys.cat) ? sys.cat : null;
+            const vmagText = (sys.vmag === null || sys.vmag === undefined) ? 'n/a (none listed by Johnston)' : sys.vmag;
+            const panel = document.getElementById('info-panel');
+            panel.innerHTML = `
+                <h3>${displayName(sysIdx)}</h3>
+                ${alt ? `<p>Catalogue name: <span class="info-value">${alt}</span></p>` : ''}
+                <p>Distance from Sun: <span class="info-value">${pos.length().toFixed(2)} ly</span></p>
+                <p>Coordinates: <span class="info-value">(${sys.x.toFixed(2)}, ${sys.y.toFixed(2)}, ${sys.z.toFixed(2)})</span></p>
+                <p>Habitable: <span class="info-value">${sys.habitable ? 'Yes' : 'No'}</span></p>
+                <p>VMAG: <span class="info-value">${vmagText}</span></p>
+                ${sys.cls ? `<p>Type: <span class="info-value">${CLASS_LABELS[sys.cls] || sys.cls}</span></p>` : ''}
+                <p>Routing: ${isForbiddenSystem(sysIdx) ? '<span class="info-excluded">Excluded</span>' : '<span class="info-value">Allowed</span>'}</p>
+            `;
+        }
+
+        // ============================================================
         // Interaction: tap/click and double-tap/double-click
         // ============================================================
         const raycaster = new THREE.Raycaster();
@@ -531,22 +684,34 @@ textureLoader.load('https://cdn.eso.org/images/screen/eso0932a.jpg', (texture) =
         let lastTapTime = 0;
         const doubleTapDelay = 300;
 
-        function handleInteraction(event) {
-            event.preventDefault();
+        // A tap is a single pointer that goes down and up quickly without moving.
+        // Any gesture that uses two fingers, or drags, is left entirely to OrbitControls.
+        const TAP_MOVE_PX = 8, TAP_MAX_MS = 350;
+        const activePointers = new Map();
+        let gestureMulti = false;
+        renderer.domElement.addEventListener('pointerdown', (e) => {
+            activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY, t: performance.now() });
+            if (activePointers.size > 1) gestureMulti = true;
+        });
+        function endPointer(e, cancelled) {
+            const start = activePointers.get(e.pointerId);
+            activePointers.delete(e.pointerId);
+            const wasMulti = gestureMulti;
+            if (activePointers.size === 0) gestureMulti = false;
+            if (cancelled || !start || wasMulti) return;
+            const moved = Math.hypot(e.clientX - start.x, e.clientY - start.y);
+            if (moved > TAP_MOVE_PX || performance.now() - start.t > TAP_MAX_MS) return;
+            handleTap(e.clientX, e.clientY);
+        }
+        renderer.domElement.addEventListener('pointerup', (e) => endPointer(e, false));
+        renderer.domElement.addEventListener('pointercancel', (e) => endPointer(e, true));
 
+        function handleTap(clientX, clientY) {
             const currentTime = performance.now();
             const isDouble = (currentTime - lastTapTime) < doubleTapDelay;
             lastTapTime = currentTime;
 
             const rect = renderer.domElement.getBoundingClientRect();
-            let clientX, clientY;
-            if (event.touches) {
-                clientX = event.touches[0].clientX;
-                clientY = event.touches[0].clientY;
-            } else {
-                clientX = event.clientX;
-                clientY = event.clientY;
-            }
             mouse.x = ((clientX - rect.left) / rect.width) * 2 - 1;
             mouse.y = -((clientY - rect.top) / rect.height) * 2 + 1;
 
@@ -556,9 +721,7 @@ textureLoader.load('https://cdn.eso.org/images/screen/eso0932a.jpg', (texture) =
             if (intersects.length > 0) {
                 const hit = intersects[0].object;
                 const sysIdx = hit.userData.systemIndex;
-                const sys = systems[sysIdx];
                 const pos = systemPositions[sysIdx];
-                const distFromSun = pos.length().toFixed(2);
 
                 if (isDouble) {
                     // Double-tap: center camera on star
@@ -566,14 +729,8 @@ textureLoader.load('https://cdn.eso.org/images/screen/eso0932a.jpg', (texture) =
                     controls.update();
                 } else {
                     // Single tap: show info and label
-                    const panel = document.getElementById('info-panel');
-                    panel.innerHTML = `
-                        <h3>${sys.name}</h3>
-                        <p>Distance from Sun: <span class="info-value">${distFromSun} ly</span></p>
-                        <p>Coordinates: <span class="info-value">(${sys.x.toFixed(2)}, ${sys.y.toFixed(2)}, ${sys.z.toFixed(2)})</span></p>
-                        <p>Habitable: <span class="info-value">${sys.habitable ? 'Yes' : 'No'}</span></p>
-                        <p>VMAG: <span class="info-value">${sys.vmag}</span></p>
-                    `;
+                    selectedIdx = sysIdx;
+                    showInfo(sysIdx);
 
                     // Hide all labels
                     starLabels.forEach(label => { label.element.style.opacity = '0'; });
@@ -583,33 +740,43 @@ textureLoader.load('https://cdn.eso.org/images/screen/eso0932a.jpg', (texture) =
             }
         }
 
-        renderer.domElement.addEventListener('click', handleInteraction);
-        renderer.domElement.addEventListener('touchstart', handleInteraction, { passive: false });
 
-        // Toggle info panel
+        // Hide / show both the info panel and the Completed Journeys box
         document.getElementById('toggle-info').addEventListener('click', () => {
             const panel = document.getElementById('info-panel');
+            const log = document.getElementById('journey-log');
             const btn = document.getElementById('toggle-info');
-            panel.classList.toggle('hidden');
-            btn.textContent = panel.classList.contains('hidden') ? 'Show Info' : 'Hide Info';
+            const hide = !panel.classList.contains('hidden');
+            panel.classList.toggle('hidden', hide);
+            log.classList.toggle('hidden', hide);
+            btn.textContent = hide ? 'Show' : 'Hide';
         });
 
         // ============================================================
         // Simulation constants and ship logic
         // ============================================================
-        const SHIP_SPEED = 0.1;
-        const MAX_JUMP_DIST = 7.8;
+        const SHIP_SPEED = 0.1;           // ly per year = 0.1c average (0.2c rendezvous delta-V)
         const TIME_PER_FRAME = 0.2;
+        const SUN_IDX = findSystem("Sun");
+        const PROXIMA_IDX = findSystem("Proxima Centauri");
+        // Floor on the max jump: the Sun–Proxima Centauri distance computed from the coordinates above
+        const MIN_JUMP = systemPositions[SUN_IDX].distanceTo(systemPositions[PROXIMA_IDX]);
+        let maxJump = 7.8;
 
         let simTime = 0;
-        let reachedSystemIndices = new Set([0]); // Sun is system 0
+        let reachedSystemIndices = new Set([SUN_IDX]);
         let lines = [];
+        let logData = [];
 
         function distanceBetweenSystems(idx1, idx2) {
             const p1 = systemPositions[idx1];
             const p2 = systemPositions[idx2];
             if (!p1 || !p2) return Infinity;
             return p1.distanceTo(p2);
+        }
+
+        function updateTimer() {
+            document.getElementById('timer').innerText = `Elapsed: ${Math.round(simTime)} years @0.2c Delta V`;
         }
 
         function createShip(srcIdx, destIdx, launchTime) {
@@ -640,12 +807,28 @@ textureLoader.load('https://cdn.eso.org/images/screen/eso0932a.jpg', (texture) =
             return ship;
         }
 
-        function addLogEntry(srcName, destName, distance, travelYears) {
+        // ----- Journey log (kept as data so names can switch mode) -----
+        function logEntryElement(e) {
+            const div = document.createElement('div');
+            if (e.note) {
+                div.className = 'log-entry notice';
+                div.textContent = e.note;
+            } else {
+                div.className = 'log-entry';
+                div.innerHTML = `<span style="color:#fff;">${displayName(e.src)} → ${displayName(e.dest)}</span> <span class="dist">${e.dist.toFixed(2)} ly</span> <span class="time">${e.years.toFixed(1)} yr</span>`;
+            }
+            return div;
+        }
+        function addLogEntry(e) {
+            logData.push(e);
             const logDiv = document.getElementById('log-entries');
-            const entry = document.createElement('div');
-            entry.className = 'log-entry';
-            entry.innerHTML = `<span style="color:#fff;">${srcName} → ${destName}</span> <span class="dist">${distance.toFixed(2)} ly</span> <span class="time">${travelYears.toFixed(1)} yr</span>`;
-            logDiv.appendChild(entry);
+            logDiv.appendChild(logEntryElement(e));
+            logDiv.scrollTop = logDiv.scrollHeight;
+        }
+        function renderLog() {
+            const logDiv = document.getElementById('log-entries');
+            logDiv.innerHTML = '';
+            logData.forEach(e => logDiv.appendChild(logEntryElement(e)));
             logDiv.scrollTop = logDiv.scrollHeight;
         }
 
@@ -665,10 +848,12 @@ textureLoader.load('https://cdn.eso.org/images/screen/eso0932a.jpg', (texture) =
                     const isFirst = !reachedSystemIndices.has(destIdx);
                     ship.isFirstConnection = isFirst;
 
-                    const srcName = systems[ship.srcIdx].name;
-                    const destName = systems[destIdx].name;
-                    const distance = distanceBetweenSystems(ship.srcIdx, destIdx);
-                    addLogEntry(srcName, destName, distance, ship.travelTime);
+                    addLogEntry({
+                        src: ship.srcIdx,
+                        dest: destIdx,
+                        dist: distanceBetweenSystems(ship.srcIdx, destIdx),
+                        years: ship.travelTime
+                    });
 
                     if (isFirst) {
                         ship.line.material.color.setHex(0x00ff00);
@@ -710,67 +895,111 @@ textureLoader.load('https://cdn.eso.org/images/screen/eso0932a.jpg', (texture) =
         }
 
         function launchFrom(srcIdx, launchTime) {
+            if (isForbiddenSystem(srcIdx)) return;
             for (let destIdx = 0; destIdx < systems.length; destIdx++) {
                 if (destIdx === srcIdx) continue;
                 if (reachedSystemIndices.has(destIdx)) continue;
+                if (isForbiddenSystem(destIdx)) continue;
+                if (isForbiddenRoute(srcIdx, destIdx)) continue;
                 const d = distanceBetweenSystems(srcIdx, destIdx);
-                if (d > MAX_JUMP_DIST) continue;
+                if (d > maxJump) continue;
                 if (lines.some(s => s.srcIdx === srcIdx && s.destIdx === destIdx)) continue;
                 createShip(srcIdx, destIdx, launchTime);
             }
         }
 
-        launchFrom(0, 0);
+        // ============================================================
+        // Reset / restart
+        // ============================================================
+        const startBtn = document.getElementById('start-pause-btn');
+        let isPaused = true;
+        let isComplete = false;
+
+        function resetSim() {
+            simTime = 0;
+            reachedSystemIndices.clear();
+            reachedSystemIndices.add(SUN_IDX);
+            lines.forEach(s => {
+                scene.remove(s.line);
+                s.line.geometry.dispose();
+                s.line.material.dispose();
+            });
+            lines = [];
+            logData = [];
+            renderLog();
+            isComplete = false;
+            isPaused = true;
+            startBtn.innerText = 'Start';
+            updateTimer();
+            launchFrom(SUN_IDX, 0);
+        }
+
+        // ============================================================
+        // Max jump input
+        // ============================================================
+        const jumpInput = document.getElementById('jump-input');
+        const jumpMsg = document.getElementById('jump-msg');
+        jumpInput.value = maxJump;
+        jumpInput.min = MIN_JUMP.toFixed(4);
+
+        jumpInput.addEventListener('change', () => {
+            const v = parseFloat(jumpInput.value);
+            if (!Number.isFinite(v) || v < MIN_JUMP) {
+                jumpMsg.textContent = `Minimum is ${MIN_JUMP.toFixed(4)} ly (Sun → Proxima Centauri).`;
+                jumpInput.value = maxJump;
+                return;
+            }
+            jumpMsg.textContent = '';
+            if (v === maxJump) return;
+            maxJump = v;
+            const wasRunning = !isPaused && !isComplete;
+            resetSim();
+            if (wasRunning) {
+                isPaused = false;
+                startBtn.innerText = 'Pause';
+            }
+        });
+
+        resetSim();
 
         // ============================================================
         // Animation loop
         // ============================================================
-        let isPaused = true;
-        let isComplete = false;
-        let animationId;
-
         function animate() {
             if (!isPaused) {
                 simTime += TIME_PER_FRAME;
                 updateShips();
-                document.getElementById('timer').innerText = `Elapsed: ${Math.round(simTime)} years @0.2c Delta V`;
+                updateTimer();
 
-                if (lines.length > 0 && lines.every(s => s.isComplete)) {
+                if (lines.every(s => s.isComplete)) {
+                    if (lines.length === 0) {
+                        addLogEntry({ note: `No permitted destination within ${maxJump} ly of the Sun – nothing launched.` });
+                    }
                     isPaused = true;
                     isComplete = true;
-                    document.getElementById('start-pause-btn').innerText = 'Restart';
+                    startBtn.innerText = 'Restart';
                 }
             }
 
             controls.update();
             renderer.render(scene, camera);
             labelRenderer.render(scene, camera);
-            animationId = requestAnimationFrame(animate);
+            requestAnimationFrame(animate);
         }
         animate();
 
         // ============================================================
         // Event handlers
         // ============================================================
-        document.getElementById('start-pause-btn').addEventListener('click', () => {
+        startBtn.addEventListener('click', () => {
             if (isComplete) {
-                simTime = 0;
-                reachedSystemIndices.clear();
-                reachedSystemIndices.add(0);
-                lines.forEach(s => scene.remove(s.line));
-                lines = [];
-                launchFrom(0, 0);
-                document.getElementById('timer').innerText = 'Elapsed: 0 years';
-                document.getElementById('log-entries').innerHTML = '';
-                isComplete = false;
-                isPaused = true;
-                document.getElementById('start-pause-btn').innerText = 'Start';
+                resetSim();
             } else if (isPaused) {
                 isPaused = false;
-                document.getElementById('start-pause-btn').innerText = 'Pause';
+                startBtn.innerText = 'Pause';
             } else {
                 isPaused = true;
-                document.getElementById('start-pause-btn').innerText = 'Resume';
+                startBtn.innerText = 'Resume';
             }
         });
 
