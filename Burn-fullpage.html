@@ -1,0 +1,1353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PEARL-GATE · the burn, full page</title>
+<meta name="claude:search" content="An interstellar and Solar System mission calculator for a fission-fragment pulse engine, with a 3D animation of the burn. Pick a destination and drag a trip-time slider to see wet mass, mass ratio, cruise speed, acceleration, the fission chain, the waste heat ledger and a dry mass built from components. Dark page with a trip-time against mass chart, phase bars and a rotatable model of three converging legs and magnetic coils.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* PEARL-GATE bird-bone arms animation (v11), scoped to .pga so it cannot restyle the calculator; the calculator's own rules are reset inside it where they would leak in */
+.pga{--bg:#06090f;--panel:#0d121b;--line:#223044;--ink:#e8ecf2;--mute:#9aa6b8;--hot:#ff8a3d;--bone:#e8dcc0;--cyan:#7fd4ff;color-scheme:dark;color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:18px clamp(12px,2vw,22px) 4px}
+#pga{margin:0 0 24px}#pgaNotes{margin:24px 0 0}.pga+.pga{margin-top:16px}
+.pga,.pga *{box-sizing:border-box;min-width:0}
+.pga h1,.pga h2{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;letter-spacing:-.02em;line-height:1.08;margin:0;text-transform:none;color:var(--ink)}
+.pga .top{padding:0 0 12px}
+.pga .top h2{font-size:clamp(24px,3vw,36px);text-wrap:balance}
+.pga .top p{margin:8px 0 0;color:var(--mute);max-width:76ch}
+.pga .top a{color:var(--cyan)}
+.pga .stage{position:relative;display:flex;flex-direction:column;height:min(86vh,880px);min-height:520px;margin:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:radial-gradient(ellipse at 50% 40%,#111c2e 0%,#06090f 72%)}
+.pga .viewbox{position:relative;flex:1 1 auto;min-height:0}
+.pga #view{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+.pga #view:active{cursor:grabbing}
+.pga #labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.pga .lb{position:absolute;transform:translate(9px,-50%);font-size:13px;line-height:1.25;color:var(--ink);background:rgba(6,9,15,.74);padding:2px 6px;border-radius:4px;white-space:nowrap}
+.pga .lb::before{content:"";position:absolute;left:-9px;top:50%;width:6px;height:6px;margin-top:-3px;border-radius:50%;background:currentColor}
+.pga .lb.f{transform:translate(calc(-100% - 9px),-50%)}.pga .lb.f::before{left:auto;right:-9px}
+.pga .lb.h{color:#ffb37a}.pga .lb.v{color:#b9c6ff}.pga .lb.c{color:var(--cyan)}.pga .lb.g{color:#f0c46a}.pga .lb.b{color:var(--bone)}.pga .lb.r{color:#ff9bb0}
+.pga .fit{position:absolute;left:8px;right:8px;top:8px;z-index:2;pointer-events:none;font-size:13px;line-height:1.35;color:#ffd0d0;background:rgba(48,8,10,.82);border:1px solid #8a3036;border-radius:6px;padding:5px 9px}
+.pga .fit[hidden]{display:none}
+.pga .hud{flex:none;height:100px;overflow:auto;border-top:1px solid var(--line);background:rgba(6,9,15,.55);padding:8px 12px;font-size:13.5px;line-height:1.4}
+.pga .hud b{display:block;font:600 15px "Space Grotesk",Inter,sans-serif;margin-bottom:2px}
+.pga .hud .w{color:#6b768a}.pga .hud .w.on{color:var(--ink)}
+.pga .hud .clk{display:block;margin-top:5px;color:var(--cyan);font-variant-numeric:tabular-nums}
+.pga #load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-size:14px;padding:16px;text-align:center}
+.pga .bar{flex:none;margin:0 8px 8px;display:flex;align-items:center;gap:10px;background:rgba(6,9,15,.84);border:1px solid var(--line);border-radius:10px;padding:4px 12px 4px 4px}
+.pga .bar input[type=range]{flex:1;accent-color:var(--hot);height:44px;margin:0}
+.pga .bar output{font:600 14px "Space Grotesk",sans-serif;white-space:nowrap;min-width:4.4em;text-align:right;font-variant-numeric:tabular-nums}
+.pga .hint{flex-basis:100%;margin:2px 0 0;color:var(--mute);font-size:13px}
+.pga .narrow{display:none}.pga .auto{pointer-events:none}
+@media(max-width:600px){.pga .hud{font-size:12px;padding:6px 9px;height:150px}.pga .hud b{font-size:14px}.pga .stage{height:88vh;min-height:520px}.pga .wide{display:none}.pga .narrow{display:inline}}
+.pga .pctl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding:12px 0 4px}
+.pga .grp{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.pga .grp>span{font-size:13px;color:var(--mute);margin-right:2px}
+.pga button{font:500 14px Inter,sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 14px;cursor:pointer;text-transform:none;letter-spacing:normal}
+.pga button:hover{border-color:#3b5578}
+.pga button.main{background:#1d3150;border-color:#4a6a96;min-width:92px}
+.pga button[aria-pressed=true]{background:#18243a;border-color:#4a6a96}
+.pga button[aria-pressed=false]{color:var(--mute)}
+.pga button[aria-checked=true]{background:#1f3320;border-color:#6f9a4a}.pga button[aria-checked=false]{color:var(--mute)}
+.pga button:focus-visible,.pga input:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.pga input[type=range]{flex:1;accent-color:var(--hot);height:44px;margin:0}
+/* the link strip: what the animation takes from the calculator below */
+.pga .lk{margin:8px 0 26px;border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:10px 12px}
+.pga .lk .lkh{margin:0 0 8px;font-size:14px;color:var(--mute)}.pga .lk .lkh b{color:var(--ink);font-weight:600}
+.pga .lk dl{margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(176px,1fr));gap:8px 14px}
+.pga .lk dt{font-size:12px;color:var(--mute)}
+.pga .lk dd{margin:0;font-size:14px;line-height:1.3;font-variant-numeric:tabular-nums}
+.pga .lk dd b{display:block;font-weight:600}
+.pga .lk dd small{display:block;color:var(--mute);font-size:12px}
+.pga .lk .lkw{margin:9px 0 0;font-size:13px;color:var(--mute);line-height:1.45}
+.pga .lk .lkw[hidden]{display:none}
+.pga .bad{color:#ff9b9b}
+/* the notes and tables at the foot of the page */
+.pga.band{padding:22px clamp(12px,2vw,22px) 18px}
+.pga .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.7fr);gap:28px;align-items:start}
+.pga h2.bh{font-size:20px;margin-bottom:10px}
+.pga .lg{list-style:none;margin:0;padding:0;display:grid;gap:8px;font-size:15px}
+.pga .lg li{display:flex;gap:10px;align-items:flex-start}
+.pga .lg i{flex:none;width:14px;height:14px;border-radius:3px;margin-top:4px}
+.pga .note{color:var(--mute);font-size:14px;margin:14px 0 0;border-top:0;padding-top:0;line-height:1.55}
+.pga .scroll{overflow-x:auto}
+.pga table{border-collapse:collapse;width:100%;font-size:14px}
+.pga th,.pga td{text-align:left;vertical-align:top;padding:7px 10px 7px 0;border-bottom:1px solid var(--line)}
+.pga th{font:600 13px "Space Grotesk",sans-serif;color:var(--mute)}
+.pga td.v{white-space:nowrap;font-weight:600;text-align:right;padding-right:14px;font-variant-numeric:tabular-nums}
+.pga td.f{color:#c3ccd9}
+.pga .foot{color:var(--mute);font-size:14px;margin-top:14px;max-width:96ch}
+.pga .foot a{color:var(--cyan)}
+.pga .opt th:first-child,.pga .opt td:first-child{width:34%}.pga .opt td{padding-right:14px;font-variant-numeric:tabular-nums}.pga .opt td:not(:first-child){color:#dfe6f0}
+@media(max-width:600px){.pga .opt th:first-child,.pga .opt td:first-child{width:auto}}
+@media(max-width:860px){.pga .cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.pga table{font-size:13px}.pga .stack thead{display:none}.pga .stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.pga .stack td{display:block;border:0;padding:2px 0;text-align:left}.pga .stack td.v{text-align:left}.pga .stack td::before{content:attr(data-l);display:block;font:600 12px "Space Grotesk",sans-serif;color:var(--mute)}}
+</style>
+<style>
+:root{--bg:#070b12;--panel:#0d131d;--line:#223044;--ink:#e8ecf2;--mute:#9aa6b8;--hot:#ff8a3d;--cyan:#7fd4ff;--blue:#5b8def;--good:#7be0a6;--bad:#ff6b6b;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 Inter,system-ui,sans-serif;padding:16px 14px 50px}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;letter-spacing:-.01em;margin:0}
+h1{font-size:22px}
+h2{font-size:14px;margin:0 0 8px;color:#cfd8e6}
+h3{font-size:12px;margin:12px 0 6px;color:var(--mute);text-transform:uppercase;letter-spacing:.05em}
+.lede{color:var(--mute);margin:2px 0 12px;font-size:13px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;margin:0 0 12px}
+.grid2{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:12px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media(max-width:900px){.grid2,.grid3{grid-template-columns:minmax(0,1fr)}}
+.dest{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.chip{font:500 12.5px Inter,sans-serif;color:var(--ink);background:#111a27;border:1px solid var(--line);border-radius:7px;padding:4px 9px;cursor:pointer}
+.chip.on{background:#18305a;border-color:var(--blue)}
+select,input[type=number]{font:13px Inter,sans-serif;color:var(--ink);background:#0a1019;border:1px solid var(--line);border-radius:7px;padding:4px 7px}
+input[type=number]{width:96px;text-align:right}
+select.on{border-color:var(--blue);background:#14243d}
+.lbl{font-size:12px;color:var(--mute)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:6px;margin:10px 0 8px}
+.kpi{background:#0a1019;border:1px solid var(--line);border-radius:8px;padding:5px 8px}
+.kpi span{display:block;font-size:11px;color:var(--mute)}
+.kpi b{display:block;font:600 17px/1.2 "Space Grotesk",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi small{color:var(--mute);font-size:11px}
+.kpi.hl b{color:var(--good)}
+.slide{display:flex;align-items:center;gap:10px;margin:2px 0 8px}
+.slide input{flex:1;accent-color:var(--blue)}
+.slide output{font:600 13px "Space Grotesk",sans-serif;white-space:nowrap}
+svg#tchart{width:100%;height:auto;display:block;cursor:crosshair}
+svg .gl{stroke:#1c2838;stroke-width:1}svg .ty{fill:var(--mute);font-size:11px}svg .ax{fill:var(--mute);font-size:11.5px}
+svg .cv{fill:none;stroke:var(--blue);stroke-width:2.2}
+svg circle.fast{fill:var(--good)}svg circle.cur{fill:var(--hot)}svg text.dl{font:600 11.5px Inter,sans-serif}svg text.fast{fill:var(--good)}svg text.cur{fill:var(--hot)}
+.bars{display:grid;grid-template-columns:auto 1fr;gap:5px 8px;align-items:center;font-size:11.5px;color:var(--mute)}
+.bar3{display:flex;height:13px;border-radius:4px;overflow:hidden;background:#0a1019}
+.bar3 i{display:block;min-width:2px}
+.a{background:var(--hot)}.c{background:#3c5a86}.d{background:var(--cyan)}
+.sw{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+table.t{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}
+table.t th{font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);font-weight:600;text-align:right;padding:4px 6px;border-bottom:1px solid var(--line)}
+table.t td{padding:3px 6px;border-bottom:1px solid #162030;text-align:right}
+table.t th:first-child,table.t td:first-child{text-align:left}
+table.t td.h{color:var(--mute);font-size:11.5px;text-align:left}
+table.t td.v{font-weight:600;white-space:nowrap}
+table.t tr.tot td{font-weight:600;border-bottom:0;border-top:1px solid var(--line)}
+table.t tr.sub td{color:var(--cyan);font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;padding-top:8px}
+table.t tr.hot td{color:var(--hot);font-weight:600}
+table.t tr.bad td{color:var(--bad)}
+table.t td input{width:84px;padding:2px 5px;font-size:12px}
+#cmp tr{cursor:pointer}#cmp tr:hover td{background:#101a29}#cmp tr.on td{background:#14243d}
+.scroll{overflow-x:auto}
+.grp{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:#0a1019}
+.grp .row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:4px 0}
+.out{font:600 13px "Space Grotesk",sans-serif;font-variant-numeric:tabular-nums}
+.out.big{font-size:16px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}
+.seg button{font:500 12px Inter,sans-serif;color:var(--mute);background:#0d131d;border:0;padding:4px 9px;cursor:pointer}
+.seg button.on{background:#18305a;color:var(--ink)}
+.kv{display:grid;grid-template-columns:auto auto;gap:2px 12px;font-size:12.5px;margin-top:4px}
+.kv span{color:var(--mute)}.kv b{font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+details.f{margin-top:8px}details.f>summary{cursor:pointer;color:var(--cyan);font-size:12.5px}
+details.f ul{margin:6px 0 0;padding-left:18px;font-size:12px;color:var(--mute)}
+details.card>summary{cursor:pointer;font:600 14px "Space Grotesk",sans-serif}
+.ctl{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin:8px 0 4px;font-size:12.5px}
+.ctl label{display:inline-flex;align-items:center;gap:5px}
+.ctl .tg{font:500 12px Inter,sans-serif;color:var(--ink);background:#111a27;border:1px solid var(--line);border-radius:7px;padding:4px 10px;cursor:pointer}
+.ctl .tg b{color:var(--cyan);font-weight:600}
+.burn{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:6px;margin:8px 0 0;padding:0;list-style:none;font-size:12px}
+.burn li{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:5px 8px}
+.burn li b{color:var(--cyan)}
+.note{color:var(--mute);font-size:12px;margin:6px 0 0}
+#pga{padding:12px;margin:0 0 12px}
+#pga .stage{height:min(70vh,700px);min-height:440px}
+#pga .hud{height:84px;font-size:12.5px}
+#pga .bar button,#pga .bar .main{min-height:34px;font-size:13px}
+#pga .bar input[type=range]{height:34px}
+.pga.band{padding:12px 14px}
+#pga .ctl .tg{min-height:0;padding:4px 10px}#pga .ctl select{font-size:12.5px}
+
+/* ===== full-page burn view: only the animation is shown; the calculator still runs hidden because it feeds the model ===== */
+html,body{height:100%;margin:0;overflow:hidden;background:#06090f}
+body{padding:0}
+.wrap{max-width:none;margin:0}
+.wrap>*:not(#pga){display:none!important}
+#pga{position:fixed;inset:0;margin:0;padding:0;border:0;border-radius:0;display:flex;flex-direction:column}
+#pga>h2,#pga>.lk,#pga>.burn,#pga>nav.pctl{display:none!important}
+#pga .stage{flex:1 1 auto;height:auto;min-height:0;border:0;border-radius:0}
+#pga .hud{display:none;position:absolute;top:10px;left:10px;z-index:3;height:auto;max-height:40%;width:min(46ch,44vw);border:1px solid var(--line);border-radius:8px;background:rgba(6,9,15,.72);pointer-events:none}
+#pga .hud{display:none!important}
+#pga .fit{display:none!important}
+#pga.noctl .bar,#pga.noctl .ctl{display:none!important}
+#pga #ctlT{position:absolute;right:10px;bottom:10px;z-index:4;min-height:0;padding:5px 11px;font-size:12.5px;border-radius:7px;background:rgba(13,18,27,.78);border-color:var(--line);color:var(--mute);opacity:.75}
+#pga #ctlT:hover{opacity:1;color:var(--ink)}
+#pga:fullscreen{width:100vw;height:100vh;background:#06090f}#pga:-webkit-full-screen{width:100vw;height:100vh;background:#06090f}
+#pga .bar{margin:0;border-radius:0;border-width:1px 0 0}
+#pga .ctl{flex:none;margin:0;padding:8px 14px;gap:8px 14px;border-top:1px solid var(--line);background:#0a0f17;font-size:13px}
+#pga .ctl .sep{width:1px;align-self:stretch;background:var(--line)}
+#pga .ctl .vb{font:500 13px Inter,sans-serif;color:var(--ink);background:#111a27;border:1px solid var(--line);border-radius:7px;min-height:32px;padding:0 11px;cursor:pointer}
+#pga .ctl .vb:hover{border-color:#3b5578}
+#pga .ctl .vb[aria-pressed=true]{background:#1d3150;border-color:#4a6a96}
+#pga .ctl .kh{color:var(--mute);font-size:12px;margin-left:auto}
+@media(max-width:900px){#pga .ctl .kh{display:none}#pga .hud{width:min(46ch,90vw)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><h1>PEARL-GATE · mission and burn</h1><p class="lede">Patent GB2522564.0 · pick a destination, then a trip time · every number below follows from the inputs</p></header>
+
+<section class="card">
+<div class="dest">
+<span class="lbl">Stars</span><span id="stars" class="dest"></span>
+<span class="lbl" style="margin-left:8px">Solar System</span><select id="sol"></select>
+<span class="lbl" style="margin-left:8px">or distance</span><input type="number" id="au" min="0.0001" step="any"><span class="lbl">AU</span>
+</div>
+<div class="kpis">
+<div class="kpi hl"><span>Trip time</span><b id="kT">—</b><small id="kTs">yr</small></div>
+<div class="kpi"><span>Wet mass</span><b id="kW">—</b><small>at departure</small></div>
+<div class="kpi"><span>Dry mass</span><b id="kD">—</b><small>sum of components</small></div>
+<div class="kpi"><span>Mass ratio R</span><b id="kR">—</b><small>wet ÷ dry</small></div>
+<div class="kpi"><span>Cruise speed</span><b id="kV">—</b><small>%c</small></div>
+<div class="kpi"><span>Peak acceleration</span><b id="kG">—</b><small id="kGs"></small></div>
+<div class="kpi"><span>K_eff</span><b id="kK">—</b><small id="kKs"></small></div>
+<div class="kpi"><span>Jet power</span><b id="kP">—</b><small id="kPs"></small></div>
+</div>
+<div class="slide"><span class="lbl">Trip time</span><input type="range" id="mg" min="0" max="1000" step="1" value="0" aria-label="Trip time"><output id="mgOut">—</output></div>
+<div class="grid2">
+<div><svg id="tchart" role="img" aria-label="Trip time against wet mass"></svg></div>
+<div>
+<h2>Mission phases</h2>
+<div class="bars"><span>Time</span><div class="bar3" id="bart"></div><span>Distance</span><div class="bar3" id="bars"></div></div>
+<div class="scroll"><table class="t" style="margin-top:6px"><thead><tr><th>Phase</th><th>yr</th><th>AU</th><th>Acceleration</th></tr></thead><tbody id="phT"></tbody></table></div>
+<p class="note" id="err"></p>
+</div>
+</div>
+<details class="f"><summary>All destinations with this engine</summary>
+<div class="scroll"><table class="t"><thead><tr><th>Destination</th><th>AU</th><th>Fastest, yr</th><th>Wet mass</th><th id="cmpH">Slider trip, yr</th><th>Wet mass</th></tr></thead><tbody id="cmp"></tbody></table></div>
+<p class="note">Solar System distances are the closest approach to Earth, |a − 1 AU|, from NASA's planetary fact sheet; SGL and the Oort Cloud's inner edge are from the Sun. Straight-line rendezvous: the Sun's and planets' gravity and orbital speeds are not included.</p>
+</details>
+</section>
+
+<section class="card">
+<h2>Engine</h2>
+<div class="grid3">
+<div class="grp">
+<div class="lbl">Exhaust velocity</div>
+<div class="row"><span>Pulse Ve (input)</span><input type="number" id="ve" value="2.45" min="0.01" step="0.05"><span class="lbl">%c</span></div>
+<div class="kv"><span>True v_e = J ÷ m, 40° cone</span><b id="v40">—</b><span>True v_e = J ÷ m, 0° cone</span><b id="v0">—</b></div>
+<div class="row"><span class="lbl">Rocket equation uses</span><select id="vmode"><option value="true40">true v_e, 40° cone</option><option value="true0">true v_e, 0° cone</option><option value="pulse">pulse Ve</option></select></div>
+</div>
+<div class="grp">
+<div class="lbl">Mass flow and acceleration</div>
+<div class="row"><span class="seg" id="mode"><button type="button" data-mode="mf" class="on">Set mass flow</button><button type="button" data-mode="g1">Throttle to 1 g</button></span></div>
+<div class="row"><span>Mass flow</span><input type="number" id="mdot" value="90" min="0.001" step="10"><span class="lbl">g/s</span></div>
+<div class="kv" id="gkv"></div>
+<div class="row"><span class="lbl">Peak-g window</span><input type="number" id="gwin" value="90" min="1" max="99.9" step="1" style="width:64px"><span class="lbl">% of peak</span></div>
+</div>
+<div class="grp">
+<div class="lbl">Pulse</div>
+<div class="row"><span>Pulse rate</span><input type="number" id="hz" value="9" min="0.0001" step="0.1"><span class="lbl">Hz</span></div>
+<div class="kv"><span>K_eff (accelerator section)</span><b id="kK2">—</b><span>Pulse mass</span><b id="pm">—</b></div>
+<label class="lbl" style="display:flex;gap:6px;align-items:center;margin-top:6px"><input type="checkbox" id="rel"> Relativistic</label>
+</div>
+</div>
+<div class="grid3" style="margin-top:12px">
+<div><h3>Fission chain, per pulse</h3><div class="scroll"><table class="t"><tbody id="chT"></tbody></table></div></div>
+<div><h3>Waste heat ledger, per pulse</h3><div class="scroll"><table class="t"><tbody id="whT"></tbody>
+<tbody>
+<tr class="sub"><td colspan="2" id="nlh-h">Where the forward heat goes</td></tr>
+<tr><td>Ablates the struts (λ 0.1–1 g/m)</td><td class="v" id="nlh-a1">—</td></tr>
+<tr><td>Enters the struts (conduction | radiating)</td><td class="v" id="nlh-b1">—</td></tr>
+<tr><td>Managed by the radiators on</td><td class="v" id="nlh-c1">—</td></tr>
+</tbody></table></div></div>
+<div><h3>Dry mass</h3><div class="scroll"><table class="t"><tbody id="dmT"></tbody></table></div></div>
+</div>
+<details class="f"><summary>How the numbers are worked out</summary><ul id="fx"></ul><div id="mf-formulas" style="font-size:12px;color:var(--mute)"></div></details>
+</section>
+
+
+<section class="card" id="accSec">
+<h2>Accelerator and Hammer: peak power, coupling, source neutrons and K_eff</h2>
+<div class="grid3">
+<div class="grp">
+<div class="row"><span>Accelerator</span><select id="accType"><option value="linac">Induction linac in the mast (LTD bricks)</option><option value="sync" selected>Synchrotron on the disc (bunched)</option></select></div>
+<div class="row"><span>Beam</span><select id="accBeam"><option value="p">GeV protons</option><option value="h">Heavy ions (⁶LiD⁺)</option></select></div>
+<div class="row" id="accBeamIn"></div>
+</div>
+<div class="grp" id="accIn"></div>
+<div class="grp" id="accCp"></div>
+</div>
+<div class="slide" style="margin-top:10px"><span class="lbl">← more neutrons S</span><input type="range" id="split" min="0" max="8" step="any" value="3" aria-label="Allocation between source neutrons S and K_eff"><span class="lbl">more K_eff →</span><button type="button" class="chip" id="kminBtn">Lowest K_eff this accelerator gives</button></div>
+<p class="note" id="optOut" style="font-size:13px;color:var(--ink)"></p>
+<div class="grid2" style="margin-top:12px">
+<div><h3>Hammer, per pulse</h3><div class="scroll"><table class="t"><tbody id="acT"></tbody></table></div><p class="note"><b>χ is a lower bound.</b> It counts every forward-going neutron and gamma as wasted, except the lattice ablated inside R_FB (0.391–3.91 MJ per 313.0 GJ). Anything else that stops or turns them only raises χ: absorption in the burning target itself (59.66 µm, about 1.981 GJ per 300 g pulse, χ ≈ 0.9643) and BeO reflecting forward neutrons aft, which the animation does not model. The 0.9643 estimate is not a bound: it uses U-238's energy-deposition coefficients for the BeO and CNT layers too, which overstates their absorption.</p></div>
+<div><h3>Pulse-rate sweep at this K_eff: click a row to use it</h3><div class="scroll"><table class="t"><thead><tr><th>Rate</th><th>Hammer E_H</th><th>Peak power needed</th><th>Pulse length</th><th>S</th><th>Dry mass</th><th>Fastest, yr</th></tr></thead><tbody id="swT"></tbody></table></div></div>
+</div>
+</section>
+<section class="pga noctl" id="pga" aria-label="The burn, Engagement by Engagement">
+<h2>The burn, Engagement by Engagement</h2>
+<section class="stage" id="stage">
+<div class="viewbox" id="vb">
+<canvas id="view" role="img" aria-label="Animation: three hollow bird-bone legs converge on a target of three equal slices; each Engagement burns the target, consumes the inner lattice inside the magnetic field boundary, heats the radiator walls and brings the next stored layer in"></canvas>
+<div id="labels"></div>
+<button type="button" id="ctlT" aria-expanded="false" aria-controls="bar" title="Show or hide the controls (C)">☰ Show controls</button>
+<div class="fit" id="fit" role="status" hidden></div>
+<div id="load">Loading the 3D model…</div>
+</div>
+<div class="hud" id="hud" aria-live="polite"><b id="hS">Loading</b><span id="hT"></span><span class="clk" id="hC"></span></div>
+<div class="bar" id="bar"><button type="button" class="main" id="play" aria-pressed="false" title="Manual: drag the slider. Automatic: the animation plays.">Manual</button><input id="scrub" type="range" min="0" max="4000" step="1" value="0" aria-label="Progress through the animation"><output id="scrubOut" for="scrub">0.0 s</output></div>
+</section>
+<div class="ctl">
+<label>Coil option <select id="coilSel"></select></label>
+<span>Radiators:</span>
+<label><input type="checkbox" data-r="L"> leg walls</label>
+<label><input type="checkbox" data-r="S"> wrapped sheet</label>
+<label><input type="checkbox" data-r="K"> skirt</label>
+<span class="lbl" id="accNote"></span>
+<label><input type="checkbox" id="cbLab"> labels</label>
+<span class="sep"></span>
+<label title="Where the Hammer beam comes from">Accelerator <select id="accSel"><option value="linac">Linear accelerator in the mast</option><option value="sync" selected>Synchrotron ring on the disc</option></select></label>
+<span title="Pulse energy = mass flow ÷ pulse rate. It sets the field boundary, and the nozzle coil sits just outside it, so a stronger pulse moves the coil further down the struts">Pulse:</span>
+<label><input type="number" id="cMdot" min="0.001" step="10" style="width:6.5em" aria-label="Mass flow"> g/s</label>
+<label>at <input type="number" id="cHz" min="0.0001" step="0.1" style="width:5.5em" aria-label="Pulse rate"> Hz</label>
+<span class="lbl" id="cFB" style="color:var(--mute)"></span>
+<span class="sep"></span>
+<label><input type="checkbox" id="cbHeat"> heat rings</label>
+<label><input type="checkbox" id="cbField"> magnetic field</label>
+<label><input type="checkbox" id="cbAxis"> beam line and exhaust arrow</label>
+<span class="sep"></span>
+<button type="button" class="vb" id="vTour" aria-pressed="false" title="The camera circles the craft in a slow spiral, over the top and underneath (T). Dragging stops it.">Spiral tour</button>
+<button type="button" class="vb" id="vFull" aria-pressed="false" title="Fill the whole screen (F); Escape leaves">⛶ Full screen</button>
+<button type="button" class="vb" id="vHome" title="Back to the starting view (H or double-click)">Reset view</button>
+<span class="kh">Drag: turn · two fingers or right-drag: move the centre · pinch / wheel: zoom · double-click a part: centre on it · Q E: roll · T: tour</span>
+</div>
+<nav class="pctl" aria-label="Animation controls" style="display:none">
+<div class="grp" role="radiogroup" aria-label="Coil option"><span>Coil option</span>
+<button type="button" role="radio" data-o="0" aria-checked="false">1 · 20 T, bigger bubble</button>
+<button type="button" role="radio" data-o="1" aria-checked="false">2 · <span data-v="O2"></span></button>
+<button type="button" role="radio" data-o="2" aria-checked="true">3 · Protected coils</button></div>
+<div class="grp" role="radiogroup" aria-label="Calculator column"><span>Calculator column</span>
+<button type="button" role="radio" data-c="min" aria-checked="true">Min Ve</button>
+<button type="button" role="radio" data-c="max" aria-checked="false">Max Ve</button></div>
+<div class="grp" role="radiogroup" aria-label="Beam particles"><span>Beam</span>
+<button type="button" role="radio" data-b="p" aria-checked="false">GeV protons</button>
+<button type="button" role="radio" data-b="h" aria-checked="true">Heavy ions</button></div>
+<div class="grp"><span>Show</span>
+<button type="button" data-t="mast" aria-pressed="false">Mast: linear accelerator</button>
+<button type="button" data-t="wallsL" aria-pressed="true"><span class="wide">Radiators: leg walls</span><span class="narrow">TF: walls</span></button>
+<button type="button" data-t="wallsS" aria-pressed="false"><span class="wide">Radiators: wrapped sheet</span><span class="narrow">TF: sheet</span></button>
+<button type="button" data-t="wallsK" aria-pressed="false"><span class="wide">Radiators: skirt</span><span class="narrow">TF: skirt</span></button>
+<button type="button" class="auto" id="heatB" aria-pressed="false" tabindex="-1">Heat radii (auto)</button>
+<button type="button" data-t="labels" aria-pressed="true">Labels</button></div>
+<p class="hint">Drag to turn the view · pinch or scroll to zoom · two fingers or right-drag to move it · double-tap to reset</p>
+</nav>
+<div class="lk" id="lk" hidden aria-live="polite">
+<p class="lkh"><b>Linked to the calculator below:</b> <span id="lkMode"></span></p>
+<dl id="lkG"></dl>
+<p class="lkw" id="lkW" hidden></p>
+</div>
+<ol class="burn">
+<li><b>①</b> Charged fragments leave the Locus; the aft half flies straight out aft.</li>
+<li><b>②</b> The field stops the forward half at the field boundary and turns it aft: the ship's push.</li>
+<li><b>③</b> Gammas and neutrons sublimate the nearest lattice; the thin film radiators take the heat.</li>
+<li><b>④</b> The plasma consumes the lattice inside the boundary; the column is rebuilt and the next target docks.</li>
+</ol>
+</section>
+
+  <details class="pga band" id="pgaOpts"><summary>The three coil options: full table</summary>
+<p class="note" style="margin:0 0 10px" id="optNote"></p>
+<div class="scroll">
+<table class="stack opt">
+<thead><tr><th>Quantity</th><th id="oh0">1 · 20 T, bigger bubble</th><th id="oh1">2</th><th id="oh2">3 · Protected coils</th></tr></thead>
+<tbody id="optT"></tbody>
+</table>
+</div>
+</details>
+  <details class="pga band" id="pgaNotes"><summary>The animation: key, notes and numbers</summary>
+<div class="cols">
+<div>
+<h2 class="bh">What is consumed, and when</h2>
+<ul class="lg">
+<li><i style="background:#6f9a4a"></i><span><b>Coil options</b>, switched with the buttons under the view: <b>1</b>, 20 T coils and a bigger bubble; <b>2</b>, 20 T coils with Engagements a tenth of the calculator’s pulse at ten times its rate, <span data-v="O2"></span>; <b>3</b>, 70 T, with the coil made as a thin ribbon set edge-on to the Locus. Each takes the calculator’s pulse; the table at the foot of the page compares them.</span></li>
+<li><i style="background:#3a78c2"></i><span><b>Remote spallation source</b>, switched with the Mast button: on, a linear accelerator in the mast; off, a synchrotron attached to the coupling disc. Its spallation target is the Locus itself: the converged target 23.84 m down the axis from the disc (the pins sit 23.52 m from the Locus and the disc 0.32 m above them). The Beam buttons switch its particles between GeV protons and heavy ions. Either way it delivers <span data-v="HPS"></span> a second: one <span data-v="HM"></span> Hammer, the calculator’s Hammer energy, at each Engagement in options 1 and 3, and ten times as many of a tenth of it in option 2.</span></li>
+<li><i style="background:#b5485d"></i><span><b>Target</b>, three equal slices: consumed in the burn; the flash and wave ① are its products.</span></li>
+<li><i style="background:#ffbf5a"></i><span><b>①</b> Charged products leave the Locus; the aft half flies out aft, and its momentum is part of the ship’s push.</span></li>
+<li><i style="background:#9fb4ff"></i><span><b>②</b> The field stops the forward half, no nearer than <span data-v="FB">7.0</span> m, and turns it aft. This is where the ship’s push comes from: J = <span data-v="J"></span> per Engagement.</span></li>
+<li><i style="background:#cfe9ff"></i><span><b>③</b> Gammas (outer shell) and neutrons (inner shell) sublimate the lattice inside <span data-v="SB">0.33</span> m and give the thin film radiators their heat pulse.</span></li>
+<li><i style="background:#9ff5c8"></i><span><b>④</b> The plasma front reaches the rest of the lattice inside <span data-v="FB">7.0</span> m, nearest first, and consumes it; the field turns its vapour aft with the plasma.</span></li>
+<li><i style="background:#b9c6ff"></i><span><b>Field boundary</b> where the forward plasma stops: <span data-v="FB">7.0</span> m is its lower bound, with <span data-v="B">70</span> T filling the hemisphere. The magnetic nozzle coil sits just outside it, at <span data-v="CO">7.7</span> m, each leg holding it with two struts; it is drawn schematically and not yet sized, and a real coil puts the boundary further out, with the radiators moving out with it.</span></li>
+<li><i style="background:#ff8a3d"></i><span><b>Thin film radiators</b>, three sets, each with its own button under the view: <b>leg walls</b> inside the legs, from the dock out to the field boundary; the <b>wrapped sheet</b> round all three legs, from the dock down to the plane of the coil ring; and the <b>skirt</b>, its waist the three legs at the dock and its hem the coil ring, flush with it. Only the leg walls are on at the start; the other two are for questions about radiators. None is consumed; they glow with each heat pulse and shed it before the next Engagement.</span></li>
+<li><i style="background:#5a606a"></i><span><b>Targets</b> stacked with no spacing from <span data-v="UW">12.4</span> m out to the dock, each with its own thin-film rim, which goes with it into its burn as tamper.</span></li>
+<li><i style="background:#e8dcc0"></i><span><b>Inner lattice</b>: a column that carries all the stress. Inside <span data-v="FB">7.0</span> m it is consumed at every burn, and it is rebuilt from the end piled up against the coupling disc: folded stages leave the pile on the disc, which empties as they go, unfold at the column’s base and push the whole column <span data-v="FB">7.0</span> m toward the Locus, starting the moment the field has turned the last charged particle. The next target leaves the stack at the column’s peak speed, flies free and docks on the column tip at matched speed, and both reach the Locus as the Hammer hits.</span></li>
+<li><i style="background:#7d8796"></i><span><b>Docking</b>: each leg’s 0.6 m dock is pinned in the clevis of a spring-loaded docking port under the coupling shadow disc.</span></li>
+</ul>
+<p class="note" id="drawn"></p>
+</div>
+<div>
+<h2 class="bh">Numbers behind the animation</h2>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>Quantity</th><th>Value</th><th>How</th></tr></thead>
+<tbody id="numT"></tbody>
+</table>
+</div>
+<p class="foot">Every particle's position is worked out from the time since its own Hammer, so scrubbing backwards never puts exhaust in front of the legs. Sources: <a href="https://pml.nist.gov/PhysRefData/XrayMassCoef/ElemTab/z92.html">NIST mass energy-absorption coefficients, uranium</a>; <a href="https://www-nds.iaea.org/IRDFFtest/SPA_Exp_Cf252.pdf">IAEA spectrum-averaged cross-sections in the Cf-252 field (U-238 fission, Mannhart 2008)</a>; <a href="https://www.iter.org/node/2308">ITER toroidal-field coils, 330 t each</a>; <a href="https://arxiv.org/pdf/2205.04441">ITER toroidal-field nuclear heating, 14–18 kW expected (arXiv 2205.04441)</a>; the lattice column: <a href="https://claude.ai/artifact/BdzV3qMqmCU9HYTqBNrXGj">PEARL-GATE Bird-Bone Arms: deployable lattice cut list and routing plan</a>; all the numbers: <a href="https://claude.ai/artifact/SKbHHuFgHQHR3m6qPhwmqD">PEARL-GATE Bird-Bone Legs: physics ledger</a>.</p>
+</div>
+</div>
+</details>
+</div>
+
+<script>
+(function(){
+"use strict";
+const YR_S=3.15576e7, C=299792458, U=1.66053907e-27, G0=9.80665, MEV=1.602176634e-13, MU0=4e-7*Math.PI, KM_AU=149.597871e6;
+const AU_PER_LY=63241.077, GC=G0*YR_S/C;   // 1 g in c per year
+const KC=(1+Math.cos(40*Math.PI/180))/2;    // mean cos over a cone of up to 40 degrees, as in the model
+const STARS=[{k:'prox',n:'Proxima Centauri',au:268553},{k:'acen',n:'Alpha Centauri A & B',au:274719},{k:'barn',n:'Barnard’s Star',au:377100},{k:'cnleo',n:'CN Leo',au:497058}];
+// closest approach to Earth = |a - 1 AU|, a from NASA's planetary fact sheet (10^6 km); SGL and the Oort Cloud's inner edge from the Sun
+const SOL=[['moon','Moon',0.384/149.597871],['merc','Mercury',Math.abs(57.9/149.597871-1)],['venus','Venus',Math.abs(108.2/149.597871-1)],['mars','Mars',228.0/149.597871-1],
+  ['belt','Asteroid belt (Ceres, a 2.767 AU)',2.767-1],['jup','Jupiter',778.5/149.597871-1],['sat','Saturn',1432.0/149.597871-1],['ura','Uranus',2867.0/149.597871-1],['nep','Neptune',4515.0/149.597871-1],
+  ['plu','Pluto, Kuiper Belt',5906.4/149.597871-1],['sgl','SGL, solar gravitational lens',650],['oort','Oort Cloud, inner edge',2000]].map(([k,n,au])=>({k,n,au}));
+const ALL=STARS.concat(SOL);
+const GEV=1.602176634e-10, GK=1.66, YN=2.5e17, PG_S=2.5e17;   // Y_n: 40 n per GeV = 250 P per MJ of Hammer; PG_S: the PEARL-GATE 1 MJ source
+const SOURCES=[['LDNS (laser)',1e8],['DPF / MagLIF',1e12],['DPF FAETON-X',1.27e12],['ISIS-class',1e15],['J-PARC-class',3e15],['SNS-class',6e15],['ESS-class 5 MW',4e16],['PEARL-GATE heavy-target 1 MJ (40 n/p)',2.5e17]];   // G(1-k) from the two transport runs (Geant4 1 GeV into OpenMC, U-233/6LiD/BeO core): 1.62-1.73   // J per GeV
+const FIX={ffm:118,ffspd:4,nu:2.6052,En:5.869,Eg:7.736,lam:10e-9};
+const OPTS=[{n:'1 · 20 T, bigger bubble',B:20,mE:1},{n:'2 · 20 T, a tenth of the pulse at ten times the rate',B:20,mE:.1},{n:'3 · 70 T, protected ribbon coils',B:70,mE:1}];
+const $=id=>document.getElementById(id);
+function sig(x,n){if(!isFinite(x))return '—';if(x===0)return '0';let d=Math.max(0,n-1-Math.floor(Math.log10(Math.abs(x))));const r=Number(x.toFixed(Math.min(d,20)));d=Math.max(0,n-1-Math.floor(Math.log10(Math.abs(r)||1)));return r.toLocaleString(undefined,{minimumFractionDigits:Math.min(d,20),maximumFractionDigits:Math.min(d,20)});}
+function si(x,u,n){n=n||4;if(!isFinite(x))return '—';if(x===0)return '0 '+u;const P=['y','z','a','f','p','n','µ','m','','k','M','G','T','P','E','Z','Y'];let e=Math.floor(Math.log10(Math.abs(x))/3);e=Math.max(-8,Math.min(8,e));let v=x/Math.pow(1000,e);if(Math.abs(Number(v.toPrecision(n)))>=1000&&e<8){e++;v=x/Math.pow(1000,e);}return (sig(v,n)+' '+P[e+8]+u).trim();}
+const gS=kg=>si(kg*1000,'g',4);
+const mass=kg=>kg>=1e9?sig(kg/1e9,4)+' Mt':kg>=1e6?sig(kg/1e6,4)+' kt':kg>=1e3?sig(kg/1e3,4)+' t':sig(kg,4)+' kg';
+const keffTxt=K=>{if(!(K>0))return '≤ 0 (source alone)';const x=1-K;if(!(x>0))return K.toFixed(6);const d=Math.min(15,Math.max(3,Math.ceil(-Math.log10(x))+2));return K.toFixed(d);};
+const dur=s=>s<3600?si(s,'s',3):sig(s/3600,4)+' h';
+
+const st={dest:'prox',au:268553,ve:2.45,vmode:'true40',mode:'mf',mdot:90,hz:9,gwin:90,rel:false,m:0,
+  acc:{type:'sync',beam:'p',Eb:800,tb:126,mb:null,Nbun:140e12,tbun:700,Tp:1,Ti:6,Yn:40,tdis:1,etac:0.25,Eabs:null,etaE:0.70,Pe:1,fmax:1000,Pref:1.43,Emin:0.7,life:null},split:3,
+  dm:{shT:null,shRho:780,reactor:8500,accel:18000},ui:{opt:0,L:false,S:false,K:true,labels:false}};
+
+/* ---------- exhaust: pulse speed and the true v_e = J / m ---------- */
+function exhaust(s){const ve=s.ve/100,gam=s.rel?1/Math.sqrt(1-ve*ve):1,k40=.25+.5*KC,k0=.75;
+  const p40=gam*ve*k40,p0=gam*ve*k0,ppl=gam*ve,p=s.vmode==='true40'?p40:s.vmode==='true0'?p0:ppl;   // momentum per unit mass, in c
+  const w=s.rel?p/Math.sqrt(1+p*p):p;   // exhaust speed in the rocket equation (rapidity form when relativistic)
+  return {ve,gam,p40,p0,p,w,k40};}
+/* ---------- missions ---------- */
+function mfMission(D,w,Md,mdot,rel){   // ly, c, kt, kt/yr: accelerate, coast, decelerate at a set mass flow (the full model's equations)
+  const parts=R=>{const M0=Md*R,M1=Math.sqrt(M0*Md),ta0=(M0-M1)/mdot,tb0=(M1-Md)/mdot;let ta,sa,tb,sb,vc;
+    if(!rel){vc=0.5*w*Math.log(R);ta=ta0;tb=tb0;sa=(w/mdot)*(M0-M1-M1*Math.log(M0/M1));sb=vc*tb0-(w/mdot)*(M1-Md-Md*Math.log(M1/Md));}
+    else{const phc=0.5*w*Math.log(R),r=M1/M0,q=Md/M1;vc=Math.tanh(phc);
+      const A1=(1-Math.pow(r,1-w))/(1-w),A2=(1-Math.pow(r,1+w))/(1+w);ta=(M0/(2*mdot))*(A1+A2);sa=(M0/(2*mdot))*(A1-A2);
+      const B1=Math.exp(phc)*(1-Math.pow(q,1+w))/(1+w),B2=Math.exp(-phc)*(1-Math.pow(q,1-w))/(1-w);tb=(M1/(2*mdot))*(B1+B2);sb=(M1/(2*mdot))*(B1-B2);}
+    const rest=D-sa-sb;return {ta,sa,tb,sb,vc,rest,M0,M1,T:rest<0?Infinity:ta+tb+rest/vc};};
+  const T=R=>parts(R).T,lo=Math.log(1.0005),hi=Math.log(1e8),N=1500;let bk=-1,bT=Infinity;
+  for(let k=0;k<=N;k++){const t=T(Math.exp(lo+(hi-lo)*k/N));if(t<bT){bT=t;bk=k;}}
+  if(bk<0)return null;
+  let a=lo+(hi-lo)*Math.max(bk-1,0)/N,b=lo+(hi-lo)*Math.min(bk+1,N)/N;
+  for(let n=0;n<80;n++){const m1=a+(b-a)/3,m2=b-(b-a)/3;if(T(Math.exp(m1))<T(Math.exp(m2)))b=m2;else a=m1;}
+  const lnF=0.5*(a+b),Rfast=Math.exp(lnF),Tfast=T(Rfast);
+  const RforT=t=>{if(!(t>Tfast))return Rfast;let x=lo,y=lnF;for(let n=0;n<90;n++){const m=0.5*(x+y);if(T(Math.exp(m))>t)x=m;else y=m;}return Math.exp(y);};
+  return {kind:'mf',D,Md,parts,T,Rfast,Tfast,RforT};}
+function g1Mission(D,w,Md,rel){   // throttled so that thrust = m g through both burns
+  const lim=rel?Math.acosh(1+GC*D/2):Math.sqrt(GC*D);   // the cruise rapidity (or speed) at which the burns alone cover D
+  const parts=R=>{let x=0.5*w*Math.log(R);x=Math.min(x,lim);
+    const vc=rel?Math.tanh(x):x,ta=rel?Math.sinh(x)/GC:x/GC,sa=rel?(Math.cosh(x)-1)/GC:x*x/(2*GC),rest=Math.max(0,D-2*sa);
+    return {ta,sa,tb:ta,sb:sa,vc,rest,M0:Md*R,M1:Md*Math.sqrt(R),T:2*ta+rest/vc};};
+  const T=R=>parts(R).T,Rfast=Math.min(1e4,Math.exp(2*lim/w)),Tfast=T(Rfast),lo=Math.log(1.0005);
+  const RforT=t=>{if(!(t>Tfast))return Rfast;let x=lo,y=Math.log(Rfast);for(let n=0;n<90;n++){const m=0.5*(x+y);if(T(Math.exp(m))>t)x=m;else y=m;}return Math.exp(y);};
+  return {kind:'g1',D,Md,parts,T,Rfast,Tfast,RforT};}
+function mission(au,s,dryKg){const ex=exhaust(s),D=au/AU_PER_LY,Md=dryKg/1e6;
+  return s.mode==='g1'?g1Mission(D,ex.w,Md,s.rel):mfMission(D,ex.w,Md,s.mdot*1e-9*YR_S,s.rel);}
+/* ---------- accelerator: Hammer energy, peak power, energy coupled before disassembly, source neutrons ---------- */
+function build(s,hz,S,Nf){const a=s.acc,lin=a.type==='linac',T=a.beam==='p'?a.Tp:a.Ti,Pref=a.Pref*1e12;
+  const EH=a.etaE*a.Pe*1e6/hz,Sb=YN*EH/1e6;   // the YaEDU's whole budget each pulse; the neutrons it gives at the standard 40 n/GeV
+  const Preq=Pref*Math.max(S/Sb,0),tau=EH/Preq,tmin=(lin?a.tb:a.tbun)*1e-9,Pmax=EH/tmin;   // flux above the standard yield bought with peak power, S = Sb x max(1, P / P_ref)
+  const Smax=Sb*Math.max(1,Pmax/Pref),Np=EH/(T*GEV),Nb=lin?Math.max(1,Math.ceil(EH/a.etaE/a.Eb)):0,nbun=lin?0:Math.max(1,Math.ceil(Np/a.Nbun));
+  const P=Math.max(Preq,EH/Math.max(tmin,1e-30)*0+Preq),Ec=Math.min(a.etac*Math.min(Preq*a.tdis*1e-9,EH),a.Eabs!=null?a.Eabs*1e6:Infinity);
+  const okP=Preq<=Pmax*(1+1e-9),okE=EH>=a.Emin*1e6*(1-1e-9);   // enough peak power, and enough joules per pulse to ignite
+  return {EH,Sb,Preq,P:Preq,tau,tmin,Pmax,Smax,Kmin:1-Smax/Nf,Np,Nb,nbun,Ec,Pneed:EH*hz/a.etaE,okP,okE,ok:okP&&okE};}
+/* ---------- the pulse and its fission chain ---------- */
+function chain(s){const ve=s.ve/100,pulseKg=s.mdot/1000/s.hz,e=(s.rel?(1/Math.sqrt(1-ve*ve)-1):0.5*ve*ve)*C*C;
+  const Ef=FIX.ffm*U*C*C*Math.pow(FIX.ffspd/100,2),Eout=e*pulseKg,Nf=Eout/Ef,EnT=Nf*FIX.En*MEV,EgT=Nf*FIX.Eg*MEV,chi=1-0.5*(EnT+EgT)/(Eout+EnT+EgT),M=Math.pow(10,s.split),S=Nf/M,omk=1/M,K=1-omk,mb=Nf*2*FIX.ffm*U;
+  const En=Nf*FIX.En*MEV,Eg=Nf*FIX.Eg*MEV,Et=En+Eg,d=M*FIX.lam;
+  return {ve,pulseKg,e,Ef,Eout,Nf,S,M,K,mb,mt:pulseKg-mb,dur:d,EH:S/YN,ac:build(s,s.hz,S,Nf),En,Eg,Et,share:Et/(Eout+Et),fwd:Et/2,chi};}
+function publish(ch){const col={ok:ch.ve>0&&ch.ve<1&&ch.Eout>0&&ch.Nf>0,pct:st.ve,ve:ch.ve,Eout:ch.Eout,Nf:ch.Nf,M:ch.M,mb:ch.mb,mt:Math.abs(ch.mt)<1e-9*ch.pulseKg?0:ch.mt,dur:ch.M>1?ch.dur:NaN};
+  window.__mrgLink={ok:ch.pulseKg>0&&st.hz>0,calc:true,mode:st.mode,rel:st.rel,dry:dryNow,mdot:st.mdot,f:st.hz,pulseKg:ch.pulseKg,Ef:ch.Ef,ffm:FIX.ffm,ffspd:FIX.ffspd,vff:FIX.ffspd/100*C,
+    Yn:ch.EH>0?ch.S/ch.EH:0,EH:ch.EH,S:ch.S,nu:FIX.nu,En:FIX.En,Eg:FIX.Eg,lam:FIX.lam,min:col,max:col,sig,si};
+  window.dispatchEvent(new Event('mrg-link'));}
+/* ---------- leg length: L0 = max(1.05 R_T, R_U) + target stack + 0.5 m dock + 0.5 m clearance ---------- */
+function legNeed(ch){const o=OPTS[st.ui.opt],E=ch.Eout/2*o.mE,RT=Math.cbrt(3*MU0*E/(Math.PI*o.B*o.B));
+  const eg=.5*ch.Eg*o.mE,en=.5*ch.En*o.mE,RU=Math.sqrt((eg*.0424+en*.0692)/(2*Math.PI*150))/100;   // J x cm2/g / (J/g) = cm2; U-238 kept solid
+  return {RT,RU,L:Math.max(6,Math.max(1.05*RT,RU)+7*.033+.5+.5)};}
+/* ---------- dry mass from its components ---------- */
+let dryNow=1e5;
+function dryParts(){const b=window.__bb,g=b&&b.geo?b.geo():null,c=b&&b.coil?b.coil():null,r=b&&b.rad?b.rad():null;
+  const R=g?g.RDISC:3.6,t=st.dm.shT!=null?st.dm.shT:(g?g.TDISC:.108),sh=Math.PI*R*R*t*st.dm.shRho;
+  const area=r?(st.ui.L?r.L:0)+(st.ui.S?r.S:0)+(st.ui.K?r.K:0):0,rad=r?area*r.rhoTau:0;
+  return {R,t,sh,coil:c?c.Mm:0,W0:c?c.W0:NaN,area,rad,rhoTau:r?r.rhoTau:.008,reactor:st.dm.reactor,accel:st.dm.accel,ready:!!(b&&b.geo),bricks:st.acc.type==='linac'&&st.acc.mb!=null?chain(st).ac.Nb*brickSets*st.acc.mb:0,
+    get total(){return this.sh+this.coil+this.rad+this.reactor+this.accel+this.bricks;}};}
+
+/* ---------- chart ---------- */
+function nice(lo,hi,n){const span=hi-lo,s0=span/n,p=Math.pow(10,Math.floor(Math.log10(s0))),m=s0/p,step=(m<1.5?1:m<3?2:m<7?5:10)*p,out=[];for(let v=Math.ceil(lo/step)*step;v<=hi+1e-12;v+=step)out.push(+v.toPrecision(12));return out;}
+function drawChart(ms,R){const svg=$('tchart'),W=620,H=270,P={l:54,r:14,t:12,b:40};
+  const Thi=ms.Tfast*2,Rlo=Math.max(1.0005,ms.RforT(Thi)),Rhi=ms.kind==='mf'?Math.min(1e8,ms.Rfast*6):ms.Rfast;
+  const x0=Math.log10(Rlo*ms.Md*1e6),x1=Math.log10(Rhi*ms.Md*1e6),y0=ms.Tfast*0.96,y1=Thi;
+  const X=w=>P.l+(Math.log10(w)-x0)/(x1-x0)*(W-P.l-P.r),Y=t=>P.t+(1-(t-y0)/(y1-y0))*(H-P.t-P.b);
+  let d='';for(let i=0;i<=220;i++){const r=Math.exp(Math.log(Rlo)+(Math.log(Rhi)-Math.log(Rlo))*i/220),t=ms.T(r);if(!isFinite(t)||t>y1)continue;d+=(d?'L':'M')+X(r*ms.Md*1e6).toFixed(1)+','+Y(t).toFixed(1);}
+  let g='';nice(y0,y1,5).forEach(t=>{if(t<y0)return;g+='<line x1="'+P.l+'" x2="'+(W-P.r)+'" y1="'+Y(t)+'" y2="'+Y(t)+'" class="gl"/><text x="'+(P.l-6)+'" y="'+(Y(t)+4)+'" class="ty" text-anchor="end">'+sig(t,3)+'</text>';});
+  for(let e=Math.ceil(x0);e<=Math.floor(x1);e++){const w=Math.pow(10,e);g+='<line y1="'+P.t+'" y2="'+(H-P.b)+'" x1="'+X(w)+'" x2="'+X(w)+'" class="gl"/><text x="'+X(w)+'" y="'+(H-P.b+15)+'" class="ty" text-anchor="middle">'+mass(w)+'</text>';}
+  const dot=(r,cls,lab,dy)=>{const w=r*ms.Md*1e6,t=ms.T(r);return '<circle cx="'+X(w)+'" cy="'+Y(t)+'" r="5" class="'+cls+'"/><text x="'+X(w)+'" y="'+(Y(t)+dy)+'" class="dl '+cls+'" text-anchor="middle">'+lab+'</text>';};
+  svg.setAttribute('viewBox','0 0 '+W+' '+H);
+  svg.innerHTML=g+'<path d="'+d+'" class="cv"/><text x="'+((P.l+W-P.r)/2)+'" y="'+(H-5)+'" class="ax" text-anchor="middle">Wet mass at departure (log) — click to choose</text><text transform="translate(13,'+((P.t+H-P.b)/2)+') rotate(-90)" class="ax" text-anchor="middle">Trip time (yr)</text>'
+    +dot(ms.Rfast,'fast',ms.kind==='mf'?'Fastest':'R 10,000',-10)+(Math.abs(R/ms.Rfast-1)>0.002?dot(R,'cur','Chosen',20):'');
+  svg.onclick=ev=>{const b=svg.getBoundingClientRect(),px=(ev.clientX-b.left)*W/b.width,w=Math.pow(10,x0+(px-P.l)/(W-P.l-P.r)*(x1-x0)),r=Math.min(ms.Rfast,Math.max(1.0005,w/(ms.Md*1e6)));
+    st.m=Math.min(1,Math.max(0,ms.T(r)/ms.Tfast-1));$('mg').value=Math.round(st.m*1000);render();};}
+
+/* ---------- render ---------- */
+let lastPulse='',restartT=0,brickSets=1,brickPulses=0;
+function setsFor(p,f){const L=st.acc.life;const n=(p.ta+p.tb)*YR_S*f;return {n,sets:st.acc.type==='linac'&&L>0?Math.max(1,Math.ceil(n/L)):1};}
+const PCTL0=document.querySelector('#pga nav.pctl').innerHTML;
+function render(){
+  const ex=exhaust(st),ch=chain(st),dp=dryParts();dryNow=dp.total;const Md=dp.total;
+  document.querySelectorAll('#stars .chip').forEach(b=>b.classList.toggle('on',b.dataset.dest===st.dest));
+  const solOn=SOL.some(d=>d.k===st.dest);$('sol').value=solOn?st.dest:'';$('sol').classList.toggle('on',solOn);
+  if(document.activeElement!==$('au'))$('au').value=+st.au.toPrecision(7);
+  const ms=mission(st.au,st,Md);
+  if(ms){const pp=ms.parts(st.m>0?ms.RforT(ms.Tfast*(1+st.m)):ms.Rfast),bs=setsFor(pp,st.hz);brickPulses=bs.n;if(bs.sets!==brickSets&&(render.depth||0)<8){brickSets=bs.sets;render.depth=(render.depth||0)+1;const r=render();render.depth=0;return r;}}
+  $('err').textContent=ms?'':'No trip possible with these engine settings.';
+  if(ms){
+  const T=ms.Tfast*(1+st.m),R=st.m>0?ms.RforT(T):ms.Rfast,p=ms.parts(R),Tt=p.ta+p.tb+p.rest/p.vc,wet=R*Md;
+  const F=st.mdot/1000*ex.p*C,mdotKg=st.mdot/1000;   // thrust at the set mass flow, N
+  $('kT').textContent=sig(Tt,4);$('kTs').textContent='yr'+(st.m>0?' · +'+sig(st.m*100,3)+' % over the fastest':'');
+  $('mgOut').textContent=sig(Tt,4)+' yr';
+  $('kW').textContent=mass(wet);$('kD').textContent=mass(Md);$('kR').textContent=sig(R,4);$('kV').textContent=sig(p.vc*100,3);
+  $('kK').textContent=keffTxt(ch.K);$('kKs').textContent=(st.acc.type==='linac'?'induction linac':'synchrotron')+', '+(st.acc.beam==='p'?'protons':'heavy ions');$('kK2').textContent=keffTxt(ch.K);$('pm').textContent=gS(ch.pulseKg);
+  let gk=[],peak,acc;
+  if(st.mode==='mf'){peak=F/Md/G0;const win=st.gwin/100,ms1=F/G0,tWin=Math.min(Md*(1/win-1),p.M1*1e6-Md)/mdotKg,
+      above=(Math.max(0,Math.min(p.M0*1e6,ms1)-p.M1*1e6)+Math.max(0,Math.min(p.M1*1e6,ms1)-Md))/mdotKg;
+    acc=[sig(F/(p.M0*1e6)/G0,3)+' → '+sig(F/(p.M1*1e6)/G0,3)+' g','—',sig(F/(p.M1*1e6)/G0,3)+' → '+sig(peak,4)+' g'];
+    $('kG').textContent=sig(peak,4)+' g';$('kGs').textContent=dur(tWin)+' within '+st.gwin+' % of peak';
+    gk=[['Peak acceleration (burnout)',sig(peak,4)+' g'],['Time within '+st.gwin+' % of peak',dur(tWin)],['Time above 1 g',dur(above)],['Thrust',si(F,'N',4)],['Mass flow for a 1 g peak',si(Md*G0/(ex.p*C)*1000,'g/s',4)]];
+    $('kP').textContent=si(ch.e*mdotKg,'W',4);$('kPs').textContent='e × mass flow';}
+  else{peak=1;const mx=wet*G0/(ex.p*C),mn=Md*G0/(ex.p*C);
+    acc=['1 g','—','1 g'];$('kG').textContent='1 g';$('kGs').textContent=sig(p.ta+p.tb,4)+' yr at 1 g';
+    gk=[['Max mass flow (ignition)',si(mx*1000,'g/s',4)],['Min mass flow (burnout)',si(mn*1000,'g/s',4)],['Pulse rate range',si(mx/ch.pulseKg,'Hz',4)+' → '+si(mn/ch.pulseKg,'Hz',4)],['Time at 1 g (both burns)',sig(p.ta+p.tb,4)+' yr']];
+    $('kP').textContent=si(ch.e*mx,'W',4);$('kPs').textContent='at ignition; '+si(ch.e*mn,'W',3)+' at burnout';}
+  $('gkv').innerHTML=gk.map(r=>'<span>'+r[0]+'</span><b>'+r[1]+'</b>').join('');
+  const ph=[['Accelerate',p.ta,p.sa,'a',acc[0]],['Cruise',p.rest/p.vc,p.rest,'c',acc[1]],['Decelerate',p.tb,p.sb,'d',acc[2]]];
+  ['t','s'].forEach((k,i)=>{$('bar'+k).innerHTML=ph.map(q=>'<i class="'+q[3]+'" style="flex-grow:'+Math.max(q[1+i],1e-9)+'"></i>').join('');});
+  $('phT').innerHTML=ph.map(q=>'<tr><td><i class="sw '+q[3]+'"></i>'+q[0]+'</td><td>'+sig(q[1],4)+'</td><td>'+sig(q[2]*AU_PER_LY,4)+'</td><td>'+q[4]+'</td></tr>').join('')
+    +'<tr class="tot"><td>Total</td><td>'+sig(Tt,4)+'</td><td>'+sig(ms.D*AU_PER_LY,6)+'</td><td></td></tr>';
+  drawChart(ms,R);
+  $('fx').innerHTML=[
+    'True v_e = J ÷ m: the aft half carries ¼ m Ve and the turned forward half ½ m Ve ⟨cos⟩, so J ÷ m = '+(st.rel?'γ ':'')+'Ve (¼ + ½ ⟨cos⟩); ⟨cos⟩ = (1 + cos 40°) ÷ 2 = '+sig(KC,4)+' for a cone of up to 40°, 1 for 0°: '+sig(st.ve,4)+' %c × '+sig(ex.k40,4)+' = '+sig(ex.p40*100,4)+' %c, × 0.75 = '+sig(ex.p0*100,4)+' %c'+(st.rel?'; in the rapidity rocket equation the exhaust speed is p ÷ √(1 + p²)':''),
+    'Rocket equation: Burn 1 runs from M₀ = R M_d to M₁ = √(M₀ M_d), burn 2 from M₁ to M_d, so v_c = ½ v ln R = ½ × '+sig(ex.w*100,4)+' %c × ln '+sig(R,4)+' = '+sig(p.vc*100,4)+' %c'+(st.rel?' (v_c = tanh of that rapidity)':''),
+    st.mode==='mf'?'Set mass flow: burn times = ΔM ÷ ṁ = '+sig(p.ta,4)+' and '+sig(p.tb,4)+' yr; burn distances s₁ = (v/ṁ)(M₀ − M₁ − M₁ ln(M₀/M₁)) = '+sig(p.sa*AU_PER_LY,4)+' AU, s₂ = v_c t₂ − (v/ṁ)(M₁ − M_d − M_d ln(M₁/M_d)) = '+sig(p.sb*AU_PER_LY,4)+' AU'
+      :'Throttle to 1 g: thrust = m g, so ṁ = m g ÷ (J/m); burn time = v_c ÷ g'+(st.rel?' (sinh φ ÷ g)':'')+' = '+sig(p.ta,4)+' yr each, burn distance = v_c² ÷ 2g'+(st.rel?' ((cosh φ − 1) ÷ g)':'')+' = '+sig(p.sa*AU_PER_LY,4)+' AU each; g = 9.80665 m/s² = '+sig(GC,5)+' c/yr',
+    'Cruise = (D − s₁ − s₂) ÷ v_c = '+sig(p.rest*AU_PER_LY,6)+' AU ÷ '+sig(p.vc*100,4)+' %c = '+sig(p.rest/p.vc,4)+' yr (1 ly = 63,241.077 AU; 1 AU/yr = 4.7405 km/s)',
+    st.mode==='mf'?'Fastest: the R that makes the total time least, scanning R from 1.0005 to 100,000,000 and refining; R = '+sig(ms.Rfast,4)+', T = '+sig(ms.Tfast,4)+' yr. A longer trip uses the lighter of the two ships that arrive in that time'
+      :'Throttle to 1 g: the trip shortens as R grows; the chart runs to R = 10,000 (or to the R at which the burns alone cover D)',
+    'Acceleration = thrust ÷ mass, thrust = ṁ × (J/m) = '+sig(mdotKg,4)+' kg/s × '+si(ex.p*C,'m/s',4)+' = '+si(F,'N',4)+'; peak at burnout, ÷ dry mass; within w of peak while m ≤ M_d ÷ w, for M_d (1/w − 1) ÷ ṁ',
+    'Wet mass = R × dry mass = '+sig(R,4)+' × '+mass(Md)+' = '+mass(wet)].map(x=>'<li>'+x+'</li>').join('');
+  }
+  $('v40').textContent=sig(ex.p40*100,4)+' %c';$('v0').textContent=sig(ex.p0*100,4)+' %c';
+  // fission chain
+  $('chT').innerHTML=[
+    ['Mass flow',sig(st.mdot,4)+' g/s',st.mode==='g1'?'set value; throttled in 1 g mode':''],['Pulse Ve',sig(st.ve,4)+' %c','input'],['v in the rocket equation',sig(ex.w*100,4)+' %c',$('vmode').selectedOptions[0].text],
+    ['Pulse mass',gS(ch.pulseKg),'mass flow ÷ rate'],['Pulse energy E_out',si(ch.Eout,'J'),(st.rel?'(γ − 1)c²':'½ Ve²')+' × m'],['E_f',si(ch.Ef/MEV*1e6,'eV'),'2 × ½ × 118 u × (4 %c)²'],
+    ['Fissions N_f',si(ch.Nf,'',4),'E_out ÷ E_f'],['Source S',si(ch.S,'',4),'accelerator section'],['K_eff',keffTxt(ch.K),'1 − G₀ χ E_c ÷ E_out'],
+    ['Generations M',si(ch.M,'',4),'1 ÷ (1 − K_eff)'],['Burnup per engaged mass',sig(ch.mb/ch.pulseKg*100,4)+' %','N_f × 236 u ÷ m = '+gS(ch.mb)+' ÷ '+gS(ch.pulseKg)]]
+    .map(r=>'<tr><td>'+r[0]+'</td><td class="v">'+r[1]+'</td><td class="h">'+r[2]+'</td></tr>').join('');
+  // waste heat ledger
+  $('whT').innerHTML=[['Charged (fragments)',si(ch.Eout,'J'),''],['Neutrons',si(ch.En,'J'),'N_f × 5.869 MeV'],['Gammas',si(ch.Eg,'J'),'N_f × 7.736 MeV'],['Neutral share',sig(ch.share*100,4)+' %',''],
+    ['Neutrals aft (½), exhaust',si(ch.fwd,'J'),''],['Forward (½): waste heat',si(ch.fwd,'J'),'','hot'],['Pulse duration M × Λ',si(ch.dur,'s'),'Λ = 10 ns'],
+    ['Waste heat peak power',si(ch.fwd/ch.dur,'W'),'forward ÷ duration'],['Waste heat average',si(ch.fwd*st.hz,'W'),'forward × rate']]
+    .map(r=>'<tr class="'+(r[3]||'')+'"><td>'+r[0]+'</td><td class="v">'+r[1]+'</td></tr>').join('');
+  // dry mass
+  const dIn=(k,v,step)=>'<input type="number" data-dm="'+k+'" value="'+v+'" step="'+step+'">';
+  $('dmT').innerHTML=[
+    ['Docking disc radiation shield',mass(dp.sh),'π R² t ρ, R '+sig(dp.R,3)+' m, t '+dIn('shT',+dp.t.toPrecision(4),.01)+' m, ρ '+dIn('shRho',st.dm.shRho,10)+' kg/m³ (LiH 780)'],
+    ['YaEDU 1 MWe reactor',mass(dp.reactor),dIn('reactor',st.dm.reactor,100)+' kg'],
+    ['Magnetic coils',dp.ready?mass(dp.coil):'—','≥ ρW₀ ÷ σ, W₀ '+si(dp.W0,'J')+', carbon fibre 1,600 kg/m³ at 2 GPa'],
+    ['Thin film radiators',dp.ready?mass(dp.rad):'—',sig(dp.area,4)+' m² × '+sig(dp.rhoTau*1000,3)+' g/m²'],
+    ['Accelerator',mass(dp.accel),dIn('accel',st.dm.accel,100)+' kg'],
+    ...(st.acc.type==='linac'?[['LTD bricks',st.acc.mb!=null?mass(dp.bricks):'\u2014',chain(st).ac.Nb.toLocaleString()+(brickSets>1?' \u00d7 '+brickSets.toLocaleString()+' sets':'')+' \u00d7 '+(st.acc.mb!=null?sig(st.acc.mb,4)+' kg':'mass per brick not yet entered')]]:[])]
+    .map(r=>'<tr><td>'+r[0]+'</td><td class="v">'+r[1]+'</td><td class="h">'+r[2]+'</td></tr>').join('')+'<tr class="tot"><td>Dry mass</td><td class="v">'+mass(dp.total)+'</td><td></td></tr>';
+  // all destinations
+  $('cmpH').textContent=st.m>0?'Slider: +'+sig(st.m*100,3)+' % trip time, yr':'Slider: fastest, yr';
+  $('cmp').innerHTML=ALL.slice().sort((x,y)=>x.au-y.au).map(d=>{const m=mission(d.au,st,Md);if(!m)return '';const r5=st.m>0?m.RforT(m.Tfast*(1+st.m)):m.Rfast;
+    return '<tr data-go="'+d.k+'" class="'+(d.k===st.dest?'on':'')+'"><td>'+d.n+'</td><td>'+sig(d.au,5)+'</td><td>'+sig(m.Tfast,4)+'</td><td>'+mass(m.Rfast*Md)+'</td><td>'+sig(m.Tfast*(1+st.m),4)+'</td><td>'+mass(r5*Md)+'</td></tr>';}).join('');
+  // the pulse to the model, and legs at the length the pulse needs
+  renderAcc(ch);
+  const key=[st.ve,st.mdot,st.hz,st.rel,st.mode,JSON.stringify(st.acc)].join();
+  if(key!==lastPulse){lastPulse=key;publish(ch);}
+  const b=window.__bb;if(b&&b.geo){const need=legNeed(ch),L0=b.geo().L0;
+    if(Math.abs(need.L/L0-1)>0.01){clearTimeout(restartT);restartT=setTimeout(()=>restartAnim(need.L),250);}}
+}
+/* ---------- accelerator section ---------- */
+// one pulse rate, all else as set: the accelerator built for the slider's S at that rate, nozzle coils scaled with pulse energy, shield and radiators with the leg length
+function atRate(f){const dp=dryParts(),s2=Object.assign({},st,{hz:f}),c2=chain(s2),ac=c2.ac;
+  const g=window.__bb&&window.__bb.geo?window.__bb.geo():null,k=g?legNeed(c2).L/g.L0:1,coil=dp.coil*(st.hz/f),bricks=st.acc.type==='linac'&&st.acc.mb!=null?ac.Nb*st.acc.mb:0;
+  const base=dp.sh*Math.pow(k,st.dm.shT!=null?2:3)+coil+dp.rad*k*k+dp.reactor+dp.accel;let dry=base+bricks,m=mission(st.au,s2,dry),sets=1;
+  for(let it=0;it<8&&m&&bricks>0;it++){const n=setsFor(m.parts(m.Rfast),f).sets;if(n===sets)break;sets=n;dry=base+bricks*sets;m=mission(st.au,s2,dry);}   // spent bricks carried: more mass, longer burns, more shots
+  return {f,ac,c2,dry,coil,sets,T:m?m.Tfast:Infinity};}
+let optTxt='';
+// the shortest trip among the rates this accelerator can actually fire at the slider's K_eff
+function optimise(){const a=st.acc,lin=a.type==='linac';
+  const fmax=a.fmax,lo=Math.log10(0.1),hi=Math.log10(fmax),R=[];
+  for(let i=0;i<=80;i++)R.push(atRate(Math.pow(10,lo+(hi-lo)*i/80)));
+  const ok=R.filter(r=>r.ac.ok),fE=a.etaE*a.Pe/a.Emin,best=ok.length?ok.reduce((x,y)=>y.T<x.T?y:x):R[0],near=ok.length?ok.find(r=>r.T<=best.T*1.01):null;   // none can fire: stay at the slowest rate, nearest to firing
+  st.hz=+best.f.toPrecision(4);$('hz').value=st.hz;const c=chain(st),fTop=Math.min(fmax,c.ac.EH*st.hz/c.ac.tmin/c.ac.Preq);
+  optTxt=(ok.length?'':'<span style="color:var(--bad)">No rate from 100 mHz to '+si(fmax,'Hz',3)+' gives both the peak power this K_eff needs (shortest pulse '+si(c.ac.tmin,'s',3)+') and enough joules to ignite. </span>')
+    +'<b>At K_eff '+keffTxt(c.K)+'</b>: peak power needed '+si(c.ac.Preq,'W',4)+' at every rate; '+(lin?'the linac':'the ring')+' reaches it up to '+si(fTop,'Hz',3)+'; ignition (E_H ≥ '+si(a.Emin*1e6,'J',3)+') allows up to '+si(fE,'Hz',3)+'.<br>'
+    +'<b>'+(ok.length?'Shortest trip it can fire':'Slowest rate searched (still short of the peak power)')+'</b>: '+si(st.hz,'Hz',4)+', '+(lin?c.ac.Nb.toLocaleString()+' bricks':c.ac.nbun.toLocaleString()+' bunches')+', pulse '+gS(st.mdot/1000/st.hz)+', E_H '+si(c.ac.EH,'J',4)+(best.sets>1?', '+(c.ac.Nb*best.sets).toLocaleString()+' bricks carried':'')+', nozzle coils '+mass(best.coil)+', dry mass '+mass(best.dry)+', '+sig(best.T,4)+' yr'
+    +(near&&near.f<best.f*0.999?'; within 1 %: '+si(near.f,'Hz',3)+', '+mass(near.dry)+', '+sig(near.T,4)+' yr':'')+'.';
+  render();}
+
+const aIn=(k,v,u,lab,note)=>'<div class="row"><span>'+lab+'</span><input type="number" data-acc="'+k+'" value="'+(v==null?'':v)+'" step="any" min="0"'+(v==null?' placeholder="enter"':'')+'><span class="lbl">'+u+'</span></div>'+(note?'<div class="lbl" style="margin:-2px 0 4px">'+note+'</div>':'');
+function accInputs(){const a=st.acc;
+  $('accBeamIn').innerHTML=a.beam==='p'?aIn('Tp',a.Tp,'GeV per proton','Kinetic energy','')
+    :aIn('Ti',a.Ti,'GeV per ion','Kinetic energy','⁶LiD⁺ at 0.75 GeV/u, 8 u (your stored beam)');
+  $('accIn').innerHTML=a.type==='linac'
+    ?'<div class="lbl">LTD bricks (count built from E_H)</div>'+aIn('Eb',a.Eb,'J','Energy per brick','Sandia: ½ × 40 nF × (200 kV)²')+aIn('tb',a.tb,'ns','Shortest Hammer pulse','Sandia brick quarter period, (π/2)√(160 nH × 40 nF) = 126 ns; shorter with pulse compression')+aIn('mb',a.mb,'kg','Mass per brick','needed for the dry mass')+aIn('life',a.life,'shots','Brick lifetime','shots before a brick is spent: your value needed')
+    :'<div class="lbl">Bunch (bunches built from E_H)</div>'+aIn('Nbun',a.Nbun/1e12,'T particles','Largest bunch','SNS: about 140 T protons at 1 GeV')+aIn('tbun',a.tbun,'ns','Shortest bunch','SNS: about 700 ns');
+  $('accCp').innerHTML='<div class="lbl">Power, peak power and coupling</div>'+aIn('Pe',a.Pe,'MWe','YaEDU electric','')+aIn('etaE',a.etaE,'','Electric to beam η','Sandia LTD 0.70 (stored)')
+    +aIn('Pref',a.Pref,'TW','P_ref','peak power above which flux rises with P; default 1 MJ in 700 ns')
+    +aIn('tdis',a.tdis,'ns','Disassembly time τ_dis','placeholder: your value needed')+aIn('etac',a.etac,'','Coupling η(P)','Osaka, 20–25 %')+aIn('Eabs',a.Eabs,'MJ','Absorption ceiling','blank = none')+aIn('Emin',a.Emin,'MJ','Least Hammer energy to ignite','placeholder: your value needed (0.7 MJ = the 1 Hz budget)')+aIn('fmax',a.fmax,'Hz','Maximum pulse rate','hardware limit: your value needed')+'<div class="row"><button type="button" class="chip" id="optBtn">Optimise pulse rate</button></div>';
+  $('optBtn').onclick=optimise;}
+function renderAcc(ch){const a=ch.ac,gen=st.acc.tdis*1e-9/FIX.lam,lin=st.acc.type==='linac';
+  $('acT').innerHTML=[
+    ['Source neutrons S',si(ch.S,'',4),'N_f ÷ M, from the slider'],
+    ['K_eff',keffTxt(ch.K),'1 − 1 ÷ M, N_f = '+si(ch.Nf,'',4)],
+    ['Generations M',si(ch.M,'',4),'N_f ÷ S; '+sig(gen,4)+' fit in τ_dis ÷ Λ (Λ = 10 ns)',gen<ch.M?'bad':''],
+    ['Hammer energy per pulse E_H',si(a.EH,'J'),'η × YaEDU ÷ rate = '+sig(st.acc.etaE,3)+' × '+sig(st.acc.Pe,4)+' MWe ÷ '+si(st.hz,'Hz',4)],
+    ['Neutrons at the standard yield',si(a.Sb,'',4),'Y_n × E_H, Y_n = 40 n/GeV = 250 P per MJ'],
+    ['Hammer peak power needed P',si(a.Preq,'W'),'P_ref × S ÷ (Y_n E_H) = '+si(st.acc.Pref*1e12,'W',3)+' × '+sig(ch.S/a.Sb,4),a.okP?'':'bad'],
+    ['Hammer pulse length',si(a.tau,'s'),'E_H ÷ P; shortest this '+(lin?'linac':'ring')+' gives: '+si(a.tmin,'s',3),a.okP?'':'bad'],
+    ['Most peak power this design gives',si(a.Pmax,'W'),'E_H ÷ shortest pulse'],
+    ['Lowest K_eff this design gives',keffTxt(a.Kmin),'S_max = Y_n E_H × max(1, P_max ÷ P_ref) = '+si(a.Smax,'',4)],
+    ['Joules per pulse to ignite',si(st.acc.Emin*1e6,'J'),'E_H must be at least this',a.okE?'':'bad'],
+    lin?['LTD bricks',a.Nb.toLocaleString()+(brickSets>1?' × '+brickSets.toLocaleString()+' sets':''),'⌈E_H ÷ η ÷ '+sig(st.acc.Eb,4)+' J⌉'+(st.acc.life>0?'; '+si(brickPulses,'',3)+' pulses over the burns ÷ '+si(st.acc.life,'',3)+' shots per brick':'; brick lifetime not yet entered')]:['Bunches per pulse',a.nbun.toLocaleString(),'⌈N ÷ largest bunch⌉, N = E_H ÷ T = '+si(a.Np,'',4)+' particles'],
+    ['Coupled within τ_dis, E_c',si(a.Ec,'J'),'min[η(P) × min(P × τ_dis, E_H), E_abs,max] = '+sig(a.Ec/a.EH*100,3)+' % of E_H'],
+    ['Electric power',si(a.Pneed,'W'),'E_H × rate ÷ η = the YaEDU'],
+    ['Comparable existing source',(SOURCES.find(([,x])=>x>=ch.S*(1-1e-9))||['none listed'])[0],'smallest listed with S_source ≥ S'],
+    ['χ, directed share of the yield',sig(ch.chi,6),'lower bound: 1 − ½(E_n + E_γ) ÷ (E_out + E_n + E_γ); see the note below']]
+    .map(r=>'<tr class="'+(r[3]||'')+'"><td>'+r[0]+'</td><td class="v">'+r[1]+'</td><td class="h">'+r[2]+'</td></tr>').join('');
+  $('kminBtn').onclick=()=>{st.split=Math.max(0,Math.log10(ch.Nf/a.Smax));pendingS=null;$('split').value=st.split;render();};
+  const rates=[0.1,0.3,1,3,10,30,100,300,1000];
+  $('optOut').innerHTML=optTxt;
+  $('swT').innerHTML=rates.filter(f=>f<=st.acc.fmax).map(f=>{const r=atRate(f),ac=r.ac,bad=ac.okP?'':' style="color:var(--bad)"',badE=ac.okE?'':' style="color:var(--bad)"';
+    return '<tr data-rate="'+f+'" class="'+(Math.abs(f/st.hz-1)<1e-9?'on':'')+'"><td>'+si(f,'Hz',3)+'</td><td'+badE+'>'+si(ac.EH,'J',3)+'</td><td'+bad+'>'+si(ac.Preq,'W',3)+'</td><td'+bad+'>'+si(ac.tau,'s',3)+'</td><td>'+si(r.c2.S,'',3)+'</td><td>'+mass(r.dry)+'</td><td>'+sig(r.T,4)+'</td></tr>';}).join('');}
+$('accType').addEventListener('change',()=>{st.acc.type=$('accType').value;accInputs();applyUI();render();});
+$('accBeam').addEventListener('change',()=>{st.acc.beam=$('accBeam').value;accInputs();applyUI();render();});
+$('accSec').addEventListener('change',ev=>{const k=ev.target.dataset.acc;if(!k)return;const raw=ev.target.value.trim(),v=parseFloat(raw);
+  if(raw===''&&(k==='mb'||k==='Eabs'||k==='life')){st.acc[k]=null;render();return;}if(!(v>=0))return;const nv=k==='Nbun'?v*1e12:v;if(st.acc[k]===nv)return;st.acc[k]=nv;render();});
+$('swT').addEventListener('click',ev=>{const tr=ev.target.closest('tr[data-rate]');if(!tr)return;st.hz=+tr.dataset.rate;$('hz').value=st.hz;render();});
+accInputs();
+let pendingS=PG_S;   // on load: the slider where S = the PEARL-GATE 1 MJ source
+function syncSplit(){const c=chain(st);if(pendingS&&c.Nf>pendingS){st.split=Math.log10(c.Nf/pendingS);pendingS=null;}$('split').value=st.split;}
+$('split').addEventListener('input',()=>{st.split=+$('split').value;pendingS=null;render();});
+let optDone=false;window.addEventListener('anim-ready',()=>{if(!optDone&&dryParts().ready){optDone=true;syncSplit();setTimeout(()=>{optimise();st.hz=9;$('hz').value=9;render();},0);}});
+/* ---------- the 3D model: restart with new legs, and drive its controls ---------- */
+function restartAnim(L){const A=7.3,span=L*(1-Math.sqrt((0.08*A)**2+1)/Math.sqrt(A*A+1));
+  const cv=$('view');cv.replaceWith(cv.cloneNode(true));
+  document.querySelector('#pga nav.pctl').innerHTML=PCTL0;   // fresh buttons, in their first state, for the new model to bind to
+  document.querySelectorAll('#play,#scrub').forEach(e=>e.replaceWith(e.cloneNode(true)));
+  $('labels').innerHTML='';window.__animSpan=span;window.__startAnim(span);}
+function applyUI(){const b=window.__bb;if(!b||!b.geo)return;const u=st.ui,hb=t=>document.querySelector('#pga nav.pctl [data-t="'+t+'"]');
+  if(b.geo().optIdx!==u.opt)b.setOpt(u.opt);
+  [['wallsL',u.L],['wallsS',u.S],['wallsK',u.K],['mast',st.acc.type==='linac'],['labels',u.labels]].forEach(([t,v])=>{const e=hb(t);if(e&&(e.getAttribute('aria-pressed')==='true')!==v)e.click();});
+  if(b.beam()!==st.acc.beam)b.setBeam(st.acc.beam);
+  
+  document.querySelectorAll('[data-r]').forEach(c=>{c.checked=u[c.dataset.r];});$('coilSel').value=u.opt;$('cbLab').checked=u.labels;}
+window.addEventListener('anim-ready',()=>{applyUI();render();});
+
+/* ---------- wiring ---------- */
+const setDest=d=>{st.dest=d.k;st.au=d.au;if(d.k==='cnleo')Object.assign(st.ui,{opt:0,L:false,S:false,K:true});applyUI();render();};
+$('stars').innerHTML=STARS.map(d=>'<button type="button" class="chip" data-dest="'+d.k+'">'+d.n+'</button>').join('');
+document.querySelectorAll('#stars .chip').forEach(b=>b.addEventListener('click',()=>setDest(STARS.find(x=>x.k===b.dataset.dest))));
+$('sol').innerHTML='<option value="">choose…</option>'+SOL.map(d=>'<option value="'+d.k+'">'+d.n+' — '+sig(d.au,4)+' AU</option>').join('');
+$('sol').addEventListener('change',()=>{const d=SOL.find(x=>x.k===$('sol').value);if(d)setDest(d);});
+$('au').addEventListener('input',()=>{const v=parseFloat($('au').value);if(v>0){st.au=v;const d=ALL.find(x=>Math.abs(x.au-v)<1e-6*v);st.dest=d?d.k:'';render();}});
+$('coilSel').innerHTML=OPTS.map((o,i)=>'<option value="'+i+'">'+o.n+'</option>').join('');
+$('mg').addEventListener('input',()=>{st.m=+$('mg').value/1000;render();});
+const num=(id,k)=>$(id).addEventListener('input',()=>{const v=parseFloat($(id).value);if(v>0){st[k]=v;render();}});
+num('ve','ve');num('mdot','mdot');num('hz','hz');num('gwin','gwin');
+$('vmode').addEventListener('change',()=>{st.vmode=$('vmode').value;render();});
+$('rel').addEventListener('change',()=>{st.rel=$('rel').checked;render();});
+document.querySelectorAll('#mode button').forEach(b=>b.addEventListener('click',()=>{st.mode=b.dataset.mode;document.querySelectorAll('#mode button').forEach(x=>x.classList.toggle('on',x===b));$('mdot').disabled=st.mode==='g1';st.m=0;$('mg').value=0;render();}));
+$('dmT').addEventListener('change',ev=>{const k=ev.target.dataset.dm;if(!k)return;const v=parseFloat(ev.target.value);if(v>=0){st.dm[k]=v;render();}});
+$('cmp').addEventListener('click',ev=>{const tr=ev.target.closest('tr[data-go]');if(tr)setDest(ALL.find(x=>x.k===tr.dataset.go));});
+$('coilSel').addEventListener('change',()=>{st.ui.opt=+$('coilSel').value;applyUI();render();});
+document.querySelectorAll('[data-r]').forEach(c=>c.addEventListener('change',()=>{st.ui[c.dataset.r]=c.checked;applyUI();render();}));
+$('cbLab').addEventListener('change',()=>{st.ui.labels=$('cbLab').checked;applyUI();});
+render();
+window.__simple={st,render,mission:au=>mission(au,st,dryNow),chain:()=>chain(st),dry:dryParts,legNeed:()=>legNeed(chain(st))};
+})();
+
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+window.__startAnim=function(SPAN){
+const GEN=window.__animGen=(window.__animGen||0)+1;   // each start replaces the last; its loop and listeners stop
+const $=id=>document.getElementById(id);
+const fail=m=>{$('load').style.display='grid';$('load').textContent=m;};
+if(!window.THREE){fail('The 3D library did not load. Reload the page to try again.');}
+else try{
+const T=THREE,clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),sm=x=>{x=clamp(x,0,1);return x*x*(3-2*x);};
+/* ---- geometry of the BIS target-burn model ---- */
+const A=7.3,RC=0.543,SQ3=Math.sqrt(3);
+const Y0=SPAN/(Math.sqrt(A*A+1)-Math.sqrt((0.08*A)**2+1));
+const L0=Y0*Math.sqrt(A*A+1),LMIN=Y0*Math.sqrt((0.08*A)**2+1),D=0.1867*Y0;
+const phi=l=>2*Math.atan(SQ3*Math.sqrt(Math.max(0,l*l-Y0*Y0))/l),half=l=>0.5*phi(Math.max(l,LMIN));
+const eqA=(th,l)=>{const h=half(l),c=Math.cos(th),s=Math.sin(th);return Y0-D*c-s*l+RC*c*Math.cos(h)-(RC/SQ3)*Math.sin(h);};
+let lo=-1.5,hi=1.5,flo=eqA(lo,L0);
+for(let i=0;i<70;i++){const m=(lo+hi)/2,fm=eqA(m,L0);if(flo*fm<=0)hi=m;else{lo=m;flo=fm;}}
+const TH=(lo+hi)/2,YPIN=L0*Math.cos(TH)-D*Math.sin(TH);
+const RDISC=1.03*Math.max(Y0+0.27,Y0-D+RC),TDISC=Math.max(0.03*RDISC,0.06),XDISC=0.32;
+/* ---- the pulse: linked to the calculator below, its Set mass flow rows in the column chosen under the view ---- */
+const GJ=96.485e9,NA=6.02214076e23,MEV=1.602176634e-13,C0=299792458,ARC=0.8,MU0=4e-7*Math.PI,KC=(1+Math.cos(40*Math.PI/180))/2;
+// v11's 100 g Engagement (39 g fissioned; 0.98 MeV of gammas and 2.06 MeV of neutrons per fission escaping forward), kept only as the drawing's scale
+const PM11=39/238.0508*GJ,EP11=(168+13.948-3.04)*PM11,RFB11=Math.cbrt(3*MU0*(EP11/2)/(Math.PI*70*70)),VRMS11=Math.sqrt(2*EP11/.1),VFR11=Math.sqrt(2*168*PM11/.039);
+const HREF=(.5*.98*PM11*.0279+.5*2.06*PM11*.0121)/(2*Math.PI*(RFB11*100)**2)*1000;   // J/kg in carbon at v11's 7.02 m boundary: one unit of glow
+let LK=null,VCOL='min',EG=0,EN=0,R_SUB=0,R_U=0,MT=.1,EP=0,VFR=0,VN=0,VRMS=0,VL0=0,VL1=0,J0=0,J1=0,GAM=1,VE='',RU='';
+const wallA=(l0,l1)=>{if(!(l1>l0))return [0,0];const n=600,h=(l1-l0)/n;let a=0,b=0;for(let i=0;i<n;i++){const p=phi(Math.max(l0+(i+.5)*h,LMIN));a+=RC*(2+p)*h;b+=RC*p*h;}return [3*a,3*b];};   // 3 legs; all faces of the drawn wall (two flat faces and the arc), and the arc alone
+const STRUT={d:3.52e-3,t:15e-6,k:110,Th:3915,N:9,tab:[[0.0001, 0.11689, 0.11704], [0.0003, 0.20377, 0.20455], [0.001, 0.37353, 0.37835], [0.003, 0.64831, 0.67335], [0.01, 1.18514, 1.33246], [0.03, 2.05399, 2.75196], [0.1, 3.75151, 7.17509], [0.3, 6.49934, 19.48361], [1.0, 11.86775, 62.40064], [3.0, 20.5564, 184.97529], [10.0, 37.53101, 613.97672]]};   // heat conducted into one strut end held at Th, from the run of the strut (finite differences along the 0.3697 m strut, JANAF graphite c(T), rho 1,550 kg/m³, T0 300 K); columns: period in s, conduction only in J, with the strut's own outer surface radiating (ε 0.9) in J
+STRUT.A=Math.PI*STRUT.t*(STRUT.d-STRUT.t);
+function strutQ(t,c){const T=STRUT.tab,n=T.length;let i=0;while(i<n-2&&t>T[i+1][0])i++;const a=T[i],b=T[i+1],sl=Math.log(b[c]/a[c])/Math.log(b[0]/a[0]);return a[c]*Math.pow(t/a[0],sl);}   // log-log interpolation, and extrapolation at the ends, in the period t
+const EVAP=(15.06*59.7e3+4.65*47.28e3)/(15.06+4.65);   // J/g to vaporise the lattice, the cut list's CNT and BeO mix
+const SIGMA=5.670374419e-8,FILM={rho:8000,tau:1e-6,T:800,eps:.9,allow:.01},FLUX=2*FILM.eps*SIGMA*FILM.T**4;   // the PEARLGATE calculator page's self-radiating film: 8,000 kg/m³, 1 µm, 800 K, ε 0.9, both faces; its radiator allowance, 1 % of the drymass
+const rad=(kg,kn,H)=>Math.sqrt((EG*kg+EN*kn)/(2*Math.PI*H))/100;   // r (m) where the forward neutrals leave H (J/g) a gram: r² = (E_γ κ_γ + E_n κ_n) ÷ 2πH, κ in cm²/g
+const eC=s=>(EG*0.0279+EN*0.0121)/(2*Math.PI*(s*100)**2)*1000;          // J/kg in carbon at s metres
+/* ---- the three coil options: field at the boundary, the Engagement's share of the calculator's pulse and its rate, coil form ---- */
+const OPTS=[{key:1,B:20,fx:1,mE:1,rib:false},{key:2,B:20,fx:10,mE:.1,rib:false},{key:3,B:70,fx:1,mE:1,rib:true}];
+let O=OPTS[2],R_FB=7;
+const t0L=(s,rs)=>s<rs?s/VN:s/VFR,duL=(s,rs)=>Math.max(2e-7,s/VRMS-t0L(s,rs));
+const F1=x=>x>=1||x===0?x.toFixed(1):LK.sig(x,2);
+const sg=(x,n)=>LK.sig(x,n),si3=(x,u)=>LK.si(x,u,3),si4=(x,u)=>LK.si(x,u,4),pc=v=>sg(v*100,3)+' %c',pcR=(a,b)=>sg(a*100,3)+'–'+sg(b*100,3)+' %c';
+function siR(a,b,u,n){n=n||3;if(!isFinite(a)||!isFinite(b)||b===0)return '—';const P=['y','z','a','f','p','n','µ','m','','k','M','G','T','P','E','Z','Y'];   // a range with one SI prefix, chosen by its upper end
+ let e=clamp(Math.floor(Math.log10(Math.abs(b))/3),-8,8);if(Math.abs(Number((b/1000**e).toPrecision(n)))>=1000&&e<8)e++;return sg(a/1000**e,n)+'–'+sg(b/1000**e,n)+' '+P[e+8]+u;}
+let FB,SB,UB,JR,HMJ,VS,DK,BEAM='h';   // BEAM: the Hammer's particles, p (GeV protons) or h (heavy ions)
+/* ---- timeline: stages at steady paces ---- */
+const ST={init:0,burn:4.5,conv:3.6},HAM=1,REB=ST.conv,NE=7,PB=0.5e-6,TB=ST.burn*PB,PITCH=0.033,LDK=.5;   // PITCH: the drawn target thickness, so stacked targets touch; LDK: where the 0.6 m dock ends
+let NRUN=NE,PL=1e-6,LV=2.3,CYC=ST.burn+LV+ST.conv,TOT=ST.init+NE*CYC+1,TL=TB+LV*PL,PER=1,PCV=(PER-TL)/ST.conv,LQ0=0,LMOUTH=0;   // LV: the exhaust stage on screen, set per option so the rebuild starts as the last charged particle is turned
+const fClock=t=>{const e=(ST.init+1)*PCV+NE*PER;return e>=.5?t.toFixed(1)+' s':e>=5e-4?(t*1e3).toFixed(1)+' ms':(t*1e6).toFixed(1)+' µs';};   // the timer's unit follows the whole run's ship time: seconds as before, ms or µs for fast pulses
+const shipT=c=>c.k==='init'?G*PCV:c.k==='end'?ST.init*PCV+NE*PER+Math.max(0,G-ST.init-NE*CYC)*PCV:ST.init*PCV+c.e*PER+c.t;   // ship time for the timer: the first convergence and the final hold run at the convergences' pace
+function stateAt(g){
+ if(g<ST.init)return{k:'init',e:0,f:g/ST.init,hf:(g-ST.init+HAM)/HAM};
+ const x=g-ST.init,e=Math.floor(x/CYC);if(e>=NRUN)return{k:'end',e:NRUN-1,t:1};
+ let u=x-e*CYC;
+ if(u<ST.burn)return{k:'burn',e,t:u*PB,p:PB};u-=ST.burn;
+ if(u<LV)return{k:'leave',e,t:TB+u*PL,p:PL};u-=LV;
+ return{k:'conv',e,t:TL+u*PCV,p:PCV,cu:u,hf:e<NRUN-1?(u-ST.conv+HAM)/HAM:-1};
+}
+const colG=(tau,t1)=>tau<=t1?tau*tau/t1:1-(1-tau)*(1-tau)/(1-t1);   // share of the column's advance: from rest to its peak speed 2D ÷ P by the docking at tau1 = (W − D) ÷ D, then braked to rest
+const sliceS=(tau,D,W,t1)=>tau<=t1?W-2*D*tau:D*(1-tau)*(1-tau)/(1-t1);   // the next slice: free flight at the peak speed from the stack front, then on the column tip
+/* ---- the link: everything the animation computes follows the calculator's pulse ---- */
+const W_MAX=L0-LDK-PITCH*NE-.5,D_MIN=1;   // the drawn legs hold a field boundary from D_MIN to W_MAX ÷ 1.05 and a wait of up to W_MAX
+function linkPhysics(){const L=LK,c=L[VCOL];
+ MT=L.pulseKg;EP=c.Eout;GAM=L.rel?1/Math.sqrt(1-c.ve*c.ve):1;   // the pulse and its charged (fragment) energy: the calculator's pulse energy
+ EG=.5*c.Nf*L.Eg*MEV;EN=.5*c.Nf*L.En*MEV;   // the forward halves of the prompt gammas and neutrons: the calculator's neutrals ledger, before any tamper absorption
+ R_SUB=rad(.0279,.0121,59.7e3);R_U=rad(.0424,.0692,150);RU=F1(R_U);
+ VFR=L.vff;const en=L.nu>0?L.En/L.nu:2;VN=C0*Math.sqrt(1-(939.565/(939.565+en))**2);   // fragments at the calculator's fragment speed; neutrons at its mean prompt energy
+ VRMS=c.ve*C0;VL0=VRMS*.010*C0/VRMS11;VL1=VRMS*.023*C0/VRMS11;   // all of the pulse at the calculator's Ve; the vapour drawn at v11's 1.0–2.3 %c in proportion
+ J0=GAM*MT*VRMS*(.25+.5*KC);J1=GAM*MT*VRMS*.75;VE=pcR(J0/MT/C0,J1/MT/C0);   // the ship's push, the momentum of the whole exhaust: ¼ m Ve from the aft half plus ½ m Ve ⟨cos⟩ from the forward half, turned into a cone of 40° to 0°
+ OPTS.forEach((o,i)=>{o.idx=i;o.f=L.f*o.fx;o.PER=1/o.f;o.m=MT*o.mE;o.Ep=EP*o.mE;o.E=o.Ep/2;
+  o.RT=Math.cbrt(3*MU0*o.E/(Math.PI*o.B*o.B));o.big=o.RT>W_MAX/1.05;o.small=o.RT<D_MIN;o.R_FB=clamp(o.RT,D_MIN,W_MAX/1.05);   // the true boundary, and where it is drawn
+  o.R_CO=1.1*o.R_FB;o.R_SUB=R_SUB*Math.sqrt(o.mE);o.WT=Math.max(R_U*Math.sqrt(o.mE),1.05*o.RT);o.R_W=clamp(o.WT,1.05*o.R_FB,Math.min(1.9*o.R_FB,W_MAX));   // within 1.9 × the boundary the next target can still dock within the period
+  [o.RW,o.RWarc]=wallA(LDK,L0-o.R_FB);[o.RWt,o.RWtarc]=wallA(LDK,L0-o.RT);   // radiator area as drawn, and at the true boundary
+  o.LQ0=L0-o.R_W;o.LMOUTH=L0-o.R_FB;o.NB=Math.max(1,Math.round(o.R_FB/.8));o.DB=o.R_FB/o.NB;
+  o.T2=4.5e-7*(o.R_FB/RFB11)*(VFR11/VFR);o.T4=1e-7*(VFR11/VFR);});}   // when HUD lines ② and ④ light: v11's times, scaled with the boundary and the fragments' speed
+const linkOK=L=>!!(L&&L.ok&&L[VCOL]&&L[VCOL].ok);
+LK=window.__mrgLink;if(!linkOK(LK))throw new Error('the calculator below gave no pulse');
+linkPhysics();R_FB=O.R_FB;LQ0=O.LQ0;LMOUTH=O.LMOUTH;
+
+/* ---- renderer, scene, camera ---- */
+const cv=$('view'),stage=$('stage');
+if(window.__animR){try{window.__animR.dispose();window.__animR.forceContextLoss();}catch(e){}}
+const R=new T.WebGLRenderer({canvas:cv,antialias:true,alpha:true});window.__animR=R;R.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
+const S=new T.Scene(),C=new T.PerspectiveCamera(38,1,0.02,500);
+S.add(new T.AmbientLight(0xffffff,0.5));
+const sun=new T.DirectionalLight(0xffffff,0.95);sun.position.set(18,30,22);S.add(sun);
+const rim=new T.DirectionalLight(0x8fb4ff,0.4);rim.position.set(-20,-12,-16);S.add(rim);
+const GR={wallsL:[],wallsS:[],wallsK:[],heat:[]},OCC=[];   // three sets of thin film radiators, each with its own toggle: L the walls inside the legs, S the sheet wrapped around the legs, K the skirt to the coil ring
+const add=(o,g)=>{S.add(o);if(g)GR[g].push(o);return o;};
+
+/* ---- materials and builders ---- */
+const MAT={ud3:new T.MeshStandardMaterial({color:0xb5485d,roughness:.5,metalness:.2,emissive:0x3a0d16}),u238:new T.MeshStandardMaterial({color:0x5a606a,roughness:.35,metalness:.75}),
+ beo:new T.MeshStandardMaterial({color:0x6d8ea0,roughness:.5,metalness:.1}),cnt:new T.MeshStandardMaterial({color:0x1d1d21,roughness:.35,metalness:.5,emissive:0x1a1204})};
+const LAY=[['ud3',.004],['u238',.011],['beo',.004],['cnt',.014]],TSL=LAY.reduce((s,x)=>s+x[1],0);
+const ORG=new T.Color(0xff7a2a),YEL=new T.Color(0xffe2a8);
+const wallMat=()=>new T.MeshStandardMaterial({color:0x3a2a22,emissive:0xff7a2a,emissiveIntensity:.42,metalness:.2,roughness:.55,transparent:true,opacity:.34,side:T.DoubleSide,depthWrite:false});
+const mPile=new T.MeshStandardMaterial({color:0x2b2a33,metalness:.4,roughness:.5,emissive:0x1a1204}),mDock=new T.MeshStandardMaterial({color:0x3b4049,metalness:.55,roughness:.45}),mPort=new T.MeshStandardMaterial({color:0x7d8796,metalness:.6,roughness:.35}),mPin=new T.MeshStandardMaterial({color:0xc9ced6,metalness:.8,roughness:.25});
+const P=(l,r,a)=>new T.Vector3(l,-D+r*Math.cos(a),r*Math.sin(a));
+function sweep(l0,l1,n,rr,mat,dx){
+ const K=18,pos=[],idx=[];dx=dx||0;
+ for(let i=0;i<=n;i++){const l=l0+(l1-l0)*i/n,h=half(l),ring=[P(l,0,0)];for(let j=0;j<K-1;j++)ring.push(P(l,rr,-h+2*h*j/(K-2)));ring.forEach(v=>pos.push(v.x-dx,v.y,v.z));}
+ for(let i=0;i<n;i++)for(let j=0;j<K;j++){const a=i*K+j,b=i*K+(j+1)%K,c=(i+1)*K+(j+1)%K,d=(i+1)*K+j;idx.push(a,b,c,a,c,d);}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();return new T.Mesh(g,mat);
+}
+const TOLOC=new T.Matrix4().set(0,0,1,0, 1,0,0,-D, 0,1,0,0, 0,0,0,1);
+function slab(l,r,t,mat){const h=half(l),sh=new T.Shape();sh.moveTo(0,0);sh.lineTo(r*Math.cos(-h),r*Math.sin(-h));sh.absarc(0,0,r,-h,h,false);sh.lineTo(0,0);
+ const g=new T.ExtrudeGeometry(sh,{depth:t,bevelEnabled:false,curveSegments:28});g.applyMatrix4(TOLOC);g.translate(l-t,0,0);return new T.Mesh(g,mat);}
+const mSeam=new T.LineBasicMaterial({color:0x12070a});
+function layered(l,r,grp){let x=l;LAY.forEach(([k,t])=>{const m=slab(x,r,t,MAT[k]);grp.add(m);OCC.push(m);x-=t;});
+ const h=half(l),p=[P(l+.0006,0,0)];for(let j=0;j<=40;j++)p.push(P(l+.0006,r,-h+2*h*j/40));p.push(P(l+.0006,0,0));grp.add(new T.Line(new T.BufferGeometry().setFromPoints(p),mSeam));}
+const cyl=new T.CylinderGeometry(1,1,1,6,1,true),SR=.018,UP=new T.Vector3(0,1,0);
+
+/* ---- the three legs ---- */
+const arms=[],tm=new T.Matrix4(),tq=new T.Quaternion(),tv=new T.Vector3(),ts=new T.Vector3(),tc=new T.Color();
+const HBASE=new T.Color(0xffcf9e),HHOT=new T.Color(0xfff4dc),HDARK=new T.Color(0x5a1a08);
+const WALLS={L:true,S:false,K:false};const KEEP=new Set([cyl,MAT.u238]);   // KEEP: geometries and materials shared by every build, never disposed
+function drop(g){if(!g)return;if(g.parent)g.parent.remove(g);g.traverse(x=>{if(x.isInstancedMesh&&x.dispose)x.dispose();if(x.geometry&&!KEEP.has(x.geometry))x.geometry.dispose();(Array.isArray(x.material)?x.material:x.material?[x.material]:[]).forEach(m=>{if(!KEEP.has(m))m.dispose();});});}
+const pull=(arr,xs)=>xs.forEach(x=>{const k=arr.indexOf(x);if(k>=0)arr.splice(k,1);});
+function armOpt(kid,all,o){const og=new T.Group();kid.add(og);   // each coil option's radiators, stack and lattice; rebuilt when the calculator's pulse moves them
+ const segs=[],walls=[],wall=(l0,l1)=>{const m=wallMat(),w=sweep(l0,l1,10,RC,m);w.visible=WALLS.L;og.add(w);GR.wallsL.push(w);walls.push(w);segs.push({m,s:L0-(l0+l1)/2});};
+ for(let i=0;i<6;i++)wall(o.LQ0+(o.LMOUTH-o.LQ0)*i/6,o.LQ0+(o.LMOUTH-o.LQ0)*(i+1)/6);
+ for(let i=0;i<3;i++)wall(LDK+(o.LQ0-LDK)*i/3,LDK+(o.LQ0-LDK)*(i+1)/3);   // thin film radiators over the stack
+ const stk=sweep(LDK+.02,o.LQ0-PITCH*NE,6,RC*.97,MAT.u238);og.add(stk);OCC.push(stk);   // the rest of the stack, out to the dock
+ const hot=all.filter(x=>x.s<o.R_FB).map(x=>({p:x.p,q:x.q,s:x.s}));   // 0.8 m bays inside the boundary: where the lattice vapour starts
+ hot.forEach(h=>{h.t0=t0L(h.s,o.R_SUB);h.du=duL(h.s,o.R_SUB);});
+ const mCool=new T.MeshStandardMaterial({color:0xffffff,roughness:.6,metalness:.05,emissive:0xff6a1f,emissiveIntensity:0});
+ const NMAX=13*(Math.ceil((L0-LDK)/o.DB)+3),ic=new T.InstancedMesh(cyl,mCool,NMAX),ih=new T.InstancedMesh(cyl,new T.MeshStandardMaterial({color:0xffffff,roughness:.5,emissive:0xff5a14,emissiveIntensity:.35}),NMAX);
+ [ic,ih].forEach(m=>{m.frustumCulled=false;m.setColorAt(0,tc.copy(HBASE));m.count=0;og.add(m);});   // the column is drawn each frame where it stands
+ og.visible=false;return {og,segs,walls,stk,ic,mCool,ih,hot};}
+function dropArmOpt(a){pull(GR.wallsL,a.walls);pull(OCC,[a.stk]);drop(a.og);}
+[90,210,330].forEach(deg=>{
+ const a=deg*Math.PI/180,X=new T.Vector3(0,-1,0),Yv=new T.Vector3(Math.cos(a),0,Math.sin(a)),Z=new T.Vector3().crossVectors(X,Yv);
+ const par=new T.Group();par.matrixAutoUpdate=false;par.matrix.makeBasis(X,Yv,Z).setPosition(Y0*Math.cos(a),YPIN,Y0*Math.sin(a));S.add(par);
+ const kid=new T.Group();par.add(kid);
+ const dock=sweep(-.1,LDK,4,RC,mDock);kid.add(dock);OCC.push(dock);   // a 0.6 m dock: enough to hold the pin
+ const pile=sweep(LDK,LDK+.14,2,RC*1.012,mPile);kid.add(pile);OCC.push(pile);   // the lattice pile and base station against the coupling disc, where new stages open out
+ const lug=new T.Mesh(new T.BoxGeometry(.34,.24,.46),mDock);lug.position.set(.07,-.07,0);kid.add(lug);OCC.push(lug);   // ties the dock to the pin and swings with the leg about it
+ const pin=new T.Mesh(new T.CylinderGeometry(.09,.09,.86,16),mPin);pin.rotation.x=Math.PI/2;par.add(pin);
+ const hsg=new T.Mesh(new T.CylinderGeometry(.24,.24,XDISC-.12,24),mPort);hsg.rotation.z=Math.PI/2;hsg.position.x=-(XDISC+.12)/2;par.add(hsg);OCC.push(hsg);   // spring-loaded docking port under the disc
+ [-.3,.3].forEach(z=>{const p=new T.Mesh(new T.BoxGeometry(.36,.26,.07),mPort);p.position.set(-.06,0,z);par.add(p);OCC.push(p);});   // clevis plates holding the pin
+ const L=[];for(let l=L0-TSL;l>LDK+.15;l-=.8)L.unshift(l);
+ const nd=l=>{const h=half(l)*.985,r=RC*.985;return{A:P(l,0,0),Cm:P(l,r,-h),Cp:P(l,r,h),M:P(l,r,0)};};
+ const all=[];const put=(p,q)=>all.push({p,q,s:L0-(p.x+q.x)/2});
+ L.forEach((l,i)=>{const n=nd(l);put(n.A,n.Cm);put(n.A,n.Cp);put(n.Cm,n.M);put(n.M,n.Cp);put(n.A,n.M);
+  if(i<L.length-1){const m=nd(L[i+1]);put(n.A,m.A);put(n.Cm,m.Cm);put(n.Cp,m.Cp);put(n.M,m.M);
+   if(i%2){put(n.Cm,m.A);put(n.M,m.Cp);put(n.A,m.M);}else{put(n.A,m.Cm);put(n.Cp,m.M);put(n.M,m.A);}}});
+ const opt=OPTS.map(o=>armOpt(kid,all,o));
+ const els=[];
+ for(let j=0;j<=NE;j++){const g=new T.Group();layered(L0,RC,g);
+  const bg=new T.Group(),bm=wallMat();bm.emissiveIntensity=.3;bg.add(sweep(L0-PITCH,L0-.003,8,RC*1.006,bm,L0));bg.position.x=L0;g.add(bg);GR.wallsL.push(bg);
+  kid.add(g);els.push({g,bg,bm});}
+ const mk=v=>{const o=new T.Object3D();o.position.copy(v);kid.add(o);return o;};
+ arms.push({par,kid,all,opt,els,mark:{wall:mk(P((LQ0+LMOUTH)/2,RC,0)),lat:mk(P(15.2*L0/23.7295,.25,.1)),pile:mk(P(LDK+.07,RC*1.02,0)),har:mk(P(L0-3.2,RC*.55,0)),q:mk(P(LQ0-2.4,RC*.95,0)),port:(()=>{const o=new T.Object3D();o.position.set(-.22,.26,0);par.add(o);return o;})()}});
+});
+
+/* ---- coupling disc, mast, coil, heat radii ---- */
+const ds=new T.Shape();ds.absarc(0,0,RDISC,0,Math.PI*2,false);const eye=new T.Path();eye.absarc(0,0,.15,0,Math.PI*2,true);ds.holes.push(eye);
+const dg=new T.ExtrudeGeometry(ds,{depth:TDISC,bevelEnabled:false,curveSegments:72});dg.rotateX(-Math.PI/2);
+const disc=add(new T.Mesh(dg,new T.MeshStandardMaterial({color:0x6c7a8e,metalness:.55,roughness:.42})));disc.position.y=YPIN+XDISC;
+const mast=add(new T.Mesh(new T.CylinderGeometry(.3,.3,12.19,28),new T.MeshStandardMaterial({color:0x8b97a9,metalness:.5,roughness:.4})));mast.position.y=YPIN+XDISC+TDISC+6.095;
+const ismF=new T.Mesh(new T.LatheGeometry([new T.Vector2(.3,0),new T.Vector2(.9,.08),new T.Vector2(1.8,.32),new T.Vector2(2.6,.62),new T.Vector2(2.68,.66)],64),new T.MeshStandardMaterial({color:0x9fb0c4,metalness:.7,roughness:.3,side:T.DoubleSide}));ismF.position.y=6.095;mast.add(ismF);   // ISM funnel: a shallow crow's-nest dish at the mast's far end, opening outward
+const ismRim=new T.Mesh(new T.TorusGeometry(2.68,.05,8,96),new T.MeshStandardMaterial({color:0xc9ced6,metalness:.8,roughness:.25}));ismRim.rotation.x=Math.PI/2;ismRim.position.y=6.095+.66;mast.add(ismRim);
+const ismMark=new T.Object3D();ismMark.position.set(2.7,6.095+.66,0);mast.add(ismMark);
+/* field boundary and magnetic nozzle coils: built for each coil option once the legs are flush (buildOpt) */
+const mFB=new T.MeshBasicMaterial({color:0x9fb4ff,transparent:true,opacity:.035,side:T.DoubleSide,depthWrite:false});
+const CEL=[0,30,60].map(d=>d*Math.PI/180),cpt=(el,a,R)=>new T.Vector3(R*Math.cos(el)*Math.cos(a),R*Math.sin(el),R*Math.cos(el)*Math.sin(a));
+const mCoil=new T.MeshStandardMaterial({color:0xd4a24e,metalness:.75,roughness:.35,emissive:0xffb347,emissiveIntensity:.1}),mRib=mCoil.clone(),mStrut=new T.MeshStandardMaterial({color:0x9aa3ae,metalness:.6,roughness:.4});mRib.side=T.DoubleSide;
+const ROD=new T.CylinderGeometry(1,1,1,10),rodSet=(m,p,q,r)=>{tv.subVectors(q,p);const len=tv.length();m.quaternion.setFromUnitVectors(UP,tv.normalize());m.position.addVectors(p,q).multiplyScalar(.5);m.scale.set(r,len,r);};
+const segMin=(p,q)=>{const d=q.clone().sub(p),u=clamp(-p.dot(d)/d.lengthSq(),0,1);return p.clone().addScaledVector(d,u).length();};   // a strut's nearest approach to the Locus
+OCC.push(disc,mast);[mFB,mCoil,mRib,mStrut,ROD].forEach(x=>KEEP.add(x));
+/* beam source: the mast is a linear accelerator when shown; when it is hidden, a synchrotron attached to the disc, drawn schematically */
+const YF=YPIN+XDISC+TDISC,RSY=RDISC*.72,SYH=.3,PLIFT=.62,synG=new T.Group();S.add(synG);
+const mSy=new T.MeshStandardMaterial({color:0x8b97a9,metalness:.6,roughness:.35}),mMg=new T.MeshStandardMaterial({color:0x3a78c2,metalness:.35,roughness:.45});
+{const r=new T.Mesh(new T.TorusGeometry(RSY,.09,10,120),mSy);r.rotation.x=Math.PI/2;r.position.y=YF+SYH;synG.add(r);OCC.push(r);
+ for(let i=0;i<16;i++){const a=i/16*Math.PI*2,b=new T.Mesh(new T.BoxGeometry(.5,.34,.34),mMg);b.position.set(RSY*Math.cos(a),YF+SYH,RSY*Math.sin(a));b.rotation.y=-a-Math.PI/2;synG.add(b);}
+ const x=new T.Mesh(new T.CylinderGeometry(.05,.05,RSY,8),mSy);x.rotation.z=Math.PI/2;x.position.set(RSY/2,YF+SYH,0);synG.add(x);
+ const k=new T.Mesh(new T.CylinderGeometry(.05,.05,SYH,8),mSy);k.position.set(0,YF+SYH/2,0);synG.add(k);}
+mast.visible=false;
+/* the lattice pile: a magazine of folded stages on the disc beside each dock; it empties by one wafer for each drawn bay the column advances */
+const YA=YPIN+XDISC,PH=1.6,YTOP=YA-.1,PILE=[],mWaf=new T.MeshStandardMaterial({color:0xd9ccb0,roughness:.6,metalness:.05}),mTube=new T.MeshStandardMaterial({color:0xbcd0ff,transparent:true,opacity:.16,side:T.DoubleSide,depthWrite:false}),WAF=new T.CylinderGeometry(.16,.16,1,6);
+const WR0=.45,WR1=RDISC*.95,WGAP=.05,POSTG=new T.CylinderGeometry(.05,.05,1,10);   // wedge radii: clear of the mast, just inside the rim; a small gap between the three
+const wedgeG=a=>{const sh=new T.Shape(),a0=-a-Math.PI/3+WGAP,a1=-a+Math.PI/3-WGAP;sh.absarc(0,0,WR1,a0,a1,false);sh.absarc(0,0,WR0,a1,a0,true);sh.closePath();   // the shape's angle is minus the angle round the axis once it is laid flat
+ const g=new T.ExtrudeGeometry(sh,{depth:1,bevelEnabled:false,curveSegments:48});g.rotateX(-Math.PI/2);g.translate(0,-.5,0);return g;};
+[90,210,330].forEach(deg=>{const a=deg*Math.PI/180,G1=wedgeG(a),g=new T.Group();S.add(g);   // on the disc's top face, a third of it each, centred over the leg's docking port
+ const cap=new T.Mesh(G1,mPile);cap.scale.y=.05;cap.position.y=YF+.025;g.add(cap);OCC.push(cap);
+ const posts=[[WR0+.18,0],[WR1-.18,-.75],[WR1-.18,.75],[(WR0+WR1)/2,0]].map(([r,da])=>{const m=new T.Mesh(POSTG,mPort),b=a+da*(Math.PI/3-WGAP);m.position.set(r*Math.cos(b),0,r*Math.sin(b));m.visible=false;g.add(m);return m;});   // stilts that lift the pile clear of the synchrotron ring
+ const w=new T.InstancedMesh(G1,mWaf,8*60+1);w.count=0;w.frustumCulled=false;g.add(w);
+ const f=new T.Mesh(G1,mPort);f.scale.y=.03;g.add(f);   // the follower that keeps the stack against the outlet
+ const p1=new T.Vector3(Y0*Math.cos(a),YF+.04,Y0*Math.sin(a));   // the outlet: straight down through the disc to the port below
+ const dh=YF+.08-(YA-.06),dr=new T.Mesh(new T.BoxGeometry(.12,dh,.12),mPile);dr.position.set(p1.x,YA-.06+dh/2,p1.z);S.add(dr);OCC.push(dr);
+ const mark=new T.Object3D();mark.position.set((WR1+.05)*Math.cos(a),YF+PH*.5,(WR1+.05)*Math.sin(a));S.add(mark);PILE.push({g,w,f,mark,cap,posts});});
+function shell(r,col,op,grp){const m=new T.Mesh(new T.SphereGeometry(r,56,20,0,Math.PI*2,0,Math.PI/2),new T.MeshBasicMaterial({color:col,transparent:true,opacity:op,side:T.DoubleSide,depthWrite:false}));
+ const pts=[];for(let i=0;i<=120;i++){const t=i/120*Math.PI*2;pts.push(new T.Vector3(r*Math.cos(t),0,r*Math.sin(t)));}
+ const ln=new T.Line(new T.BufferGeometry().setFromPoints(pts),new T.LineBasicMaterial({color:col,transparent:true,opacity:.85}));
+ grp.add(m,ln);GR.heat.push(m,ln);m.visible=ln.visible=false;return {parts:[m,ln],r};}
+const beam=add(new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(0,YPIN+XDISC,0),new T.Vector3(0,.04,0)]),new T.LineDashedMaterial({color:0x7fd4ff,dashSize:.6,gapSize:.35,transparent:true,opacity:.45})));beam.computeLineDistances();
+const exh=add(new T.ArrowHelper(new T.Vector3(0,-1,0),new T.Vector3(0,-.25,0),9,0x9fb4ff,1.4,.8));
+
+/* ---- burn effects: flash, Hammer, neutral shells, particles ---- */
+const flash=add(new T.Mesh(new T.SphereGeometry(1,32,16),new T.MeshBasicMaterial({color:0xfff3d6,opacity:0,transparent:true,depthWrite:false})));
+const ham=add(new T.Mesh(new T.SphereGeometry(.16,16,10),new T.MeshBasicMaterial({color:0xbfeaff})));
+const shG=add(new T.Mesh(new T.SphereGeometry(1,48,24),new T.MeshBasicMaterial({color:0xd9f2ff,transparent:true,opacity:0,side:T.DoubleSide,depthWrite:false})));
+const shN=add(new T.Mesh(new T.SphereGeometry(1,48,24),new T.MeshBasicMaterial({color:0x6fa8ff,transparent:true,opacity:0,side:T.DoubleSide,depthWrite:false})));
+let seed=11;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+const ADD={transparent:true,depthWrite:false,blending:T.CustomBlending,blendEquation:T.AddEquation,blendSrc:T.SrcAlphaFactor,blendDst:T.OneFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor};
+const runit=()=>{const z=2*rnd()-1,f=2*Math.PI*rnd(),r=Math.sqrt(1-z*z);return new T.Vector3(r*Math.cos(f),z,r*Math.sin(f));};
+function mkPart(n,grp){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(new Float32Array(n*6),3));g.setAttribute('color',new T.Float32BufferAttribute(new Float32Array(n*6),3));
+ const L=new T.LineSegments(g,new T.LineBasicMaterial(Object.assign({vertexColors:true},ADD)));grp.add(L);return L;}
+function prep(p,o){const RF=o.R_FB,YT=o.R_CO*Math.sin(CEL[2]);p.out=new T.Vector3(p.u.x*.45,-1,p.u.z*.45).normalize();   // the turn stays inside the coils: its arc fits in the gap between the boundary and the coil ring, and it ends below the plane of the top coil
+ if(p.u.y>0){p.ar=clamp(Math.min(ARC,.4*(o.R_CO-RF),(YT-p.o.y)/1.05),.03,ARC);const yc=YT-1.05*p.ar;
+  const b=p.o.dot(p.u),c=p.o.lengthSq()-RF*RF;p.tt=Math.max(0,Math.min((-b+Math.sqrt(Math.max(0,b*b-c)))/p.v,(yc-p.o.y)/(p.u.y*p.v)));
+  p.om=Math.acos(clamp(p.u.dot(p.out),-1,1));p.bn=p.out.clone().addScaledVector(p.u,-p.out.dot(p.u)).normalize();p.dl=p.ar*p.om/p.v;}else p.tt=Infinity;return p;}
+function pos(p,tau,o){
+ if(tau<=0)return o.copy(p.o);
+ if(tau<p.tt)return o.copy(p.o).addScaledVector(p.u,p.v*tau);
+ const pt=tv.copy(p.o).addScaledVector(p.u,p.v*p.tt),s=Math.min(1,(tau-p.tt)/p.dl),a=p.om*s;
+ o.copy(pt).addScaledVector(p.u,p.ar*Math.sin(a)).addScaledVector(p.bn,p.ar*(1-Math.cos(a)));
+ if(tau>p.tt+p.dl)o.addScaledVector(p.out,p.v*(tau-p.tt-p.dl));return o;}
+const CHB=[];for(let i=0;i<620;i++){const r=Math.sqrt(rnd())*.5,f=rnd()*Math.PI*2;
+ CHB.push({o:new T.Vector3(r*Math.cos(f),0,r*Math.sin(f)),u:runit(),k:.75+.5*rnd(),te:rnd()*2e-8});}   // k: its speed in units of the fragment speed
+const SEED0=seed;   // each rebuild draws the same particles again
+const CA=new T.Color(0xffbf5a),CF=new T.Color(0x9fb4ff),CV=new T.Color(0x9ff5c8);
+
+/* ---- labels ---- */
+const LBL=[];let showLabels=true,narrow=null;
+const at=(x,y,z)=>{const o=new T.Object3D();o.position.set(x,y,z);S.add(o);return o;};
+function label(obj,long,short,cls,vis){const el=document.createElement('div');el.className='lb '+(cls||'');el.dataset.l=long;el.dataset.s=short;el.textContent=long;$('labels').appendChild(el);const L={obj,el,vis};LBL.push(L);return L;}
+const wallsOn=()=>WALLS.L||WALLS.S||WALLS.K,heatOn=()=>GR.heat[0].visible;
+let CUR=null;
+label(at(.85,.04,0),'Locus: three equal slices, one spallation target','Locus','r');
+label(arms[0].mark.wall,'Thin film radiators','TF radiator','h',wallsOn);
+label(arms[2].mark.lat,'Inner lattice: carries all the stress','Inner lattice','b');
+label(ismMark,'ISM funnel','ISM funnel','c',()=>mast.visible);
+label(PILE[2].mark,'Lattice pile on the coupling disc: folded stages, emptying as the column advances','Lattice pile','b');
+label(arms[2].mark.pile,'Base station: stages from the pile unfold here and push the column in','Base station','b');
+const harOn=()=>{const c=CUR;if(!c)return true;if(c.k==='leave')return false;if(c.k==='burn')return c.t<5e-7;if(c.k==='conv')return R_FB*(1-colG(clamp((c.t-TL)/(PER-TL),0,1),(O.R_W-R_FB)/R_FB))<=3.2;return true;};
+const lHar=label(arms[1].mark.har,'','Lattice, consumed','h',harOn);
+const lQ=label(arms[0].mark.q,'','Target stack','r');
+const aCO=at(0,0,0),lCO=label(aCO,'','Nozzle coils','g');
+label(arms[0].mark.port,'Docking port under the coupling shadow disc','Docking port','');
+const aFB=at(0,0,0),lFB=label(aFB,'','','v');
+label(at(RDISC,YPIN+XDISC+TDISC/2,0),'Coupling shadow disc','Coupling disc','');
+const lMa=label(at(.35,YF+3.5,0),'','','',()=>mast.visible);
+const lSy=label(at(RSY*Math.cos(.7),YF+.55,RSY*Math.sin(.7)),'','','',()=>synG.visible);
+const lEx=label(at(0,-7,0),'Exhaust aft: v_e = J ÷ m = '+VE,'Exhaust aft','c',()=>exh.visible);
+const aS=at(0,0,0),aU=at(0,0,0),lS=label(aS,'','','h',()=>O.hS.parts[0].visible),lU=label(aU,'','','r',()=>O.hU.parts[0].visible);
+const v=new T.Vector3(),wp=new T.Vector3(),dir=new T.Vector3(),ray=new T.Raycaster();
+function placeLabels(w,h){
+ const nw=w<620;if(nw!==narrow){narrow=nw;LBL.forEach(L=>{L.el.textContent=nw?L.el.dataset.s:L.el.dataset.l;L.el.style.display='block';L.w=L.el.offsetWidth+12;});}
+ const boxes=[];
+ for(const L of LBL){let show=showLabels&&(!L.vis||L.vis());
+  if(show){L.obj.getWorldPosition(wp);v.copy(wp).project(C);show=v.z<1&&Math.abs(v.x)<1&&Math.abs(v.y)<1;}
+  if(show){const d=wp.distanceTo(C.position);dir.copy(wp).sub(C.position).normalize();ray.set(C.position,dir);ray.far=Math.max(0,d-.06);
+   if(ray.intersectObjects(OCC,false).some(i=>{let o=i.object;while(o){if(!o.visible)return false;o=o.parent;}return true;}))show=false;}
+  const x=(v.x+1)/2*w,y=(1-v.y)/2*h;let a=x+9,f=false;
+  if(show){if(a+L.w>w-4){f=true;a=x-9-L.w;}const b=[a,y-11,a+L.w,y+11];if(a<2||b[1]<2||b[3]>h-2||boxes.some(o=>b[0]<o[2]&&b[2]>o[0]&&b[1]<o[3]&&b[3]>o[1]))show=false;else boxes.push(b);}
+  L.el.style.display=show?'block':'none';if(show){L.el.classList.toggle('f',f);L.el.style.left=x.toFixed(1)+'px';L.el.style.top=y.toFixed(1)+'px';}}
+}
+
+/* ---- each coil option's boundary, coils, struts, heat radii and particles: built once the legs are flush ---- */
+arms.forEach(Ar=>Ar.kid.rotation.z=-TH);S.updateMatrixWorld(true);
+/* the skirt's inside face: a see-through mirror lit by a cube map of the scene taken from inside the skirt */
+const MRT=new T.WebGLCubeRenderTarget(256,{generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter}),MCAM=new T.CubeCamera(.05,400,MRT);S.add(MCAM);
+const MIRB=new T.MeshStandardMaterial({color:0xdfe8f5,metalness:1,roughness:.04,envMap:MRT.texture,envMapIntensity:1.35,transparent:true,opacity:.5,depthWrite:false}),MIRF=MIRB.clone();MIRB.side=T.BackSide;MIRF.side=T.FrontSide;
+function MIRM(g){const p=g.attributes.position,n=g.attributes.normal,i=Math.floor(p.count/2);return (p.getX(i)*n.getX(i)+p.getZ(i)*n.getZ(i))>0?MIRB:MIRF;}   // the face that looks in towards the axis
+let mirT=0;function mirrorUpdate(now){const o=O;if(!o||!o.mir||!WALLS.K)return;if(now-mirT<80){dirty=true;return;}mirT=now;MCAM.position.set(0,(o.HEM.y+o.HEM.top)/2,0);const was=o.mir.map(m=>m.visible);o.mir.forEach(m=>m.visible=false);MCAM.update(R,S);o.mir.forEach((m,i)=>m.visible=was[i]);}
+/* ---- one thin film radiator skirt: its waist is the three legs at the dock, its hem is the coil ring ---- */
+const SHM=72,SHOFF=.01;   // SHM azimuth samples round the ship's axis; the sheet floats SHOFF above the legs' faces
+function ringAt(l){const h=half(l),pts=[];let ym=0;   // the outline of the three legs at leg station l: the convex hull of their arcs, as radii from the axis at SHM azimuths
+ arms.forEach(Ar=>{for(let j=0;j<=16;j++){const v=P(l,RC,-h+2*h*j/16).applyMatrix4(Ar.kid.matrixWorld);pts.push([v.x,v.z]);ym+=v.y;}});
+ ym/=pts.length;pts.sort((p,q)=>p[0]-q[0]||p[1]-q[1]);
+ const cr=(o,p,q)=>(p[0]-o[0])*(q[1]-o[1])-(p[1]-o[1])*(q[0]-o[0]),lo=[],up=[];
+ pts.forEach(p=>{while(lo.length>1&&cr(lo[lo.length-2],lo[lo.length-1],p)<=0)lo.pop();lo.push(p);});
+ for(let i=pts.length-1;i>=0;i--){const p=pts[i];while(up.length>1&&cr(up[up.length-2],up[up.length-1],p)<=0)up.pop();up.push(p);}
+ const hull=lo.slice(0,-1).concat(up.slice(0,-1)),rho=[];
+ for(let k=0;k<SHM;k++){const a=2*Math.PI*k/SHM,dx=Math.cos(a),dz=Math.sin(a);let best=0;
+  for(let i=0;i<hull.length;i++){const p=hull[i],q=hull[(i+1)%hull.length],ex=q[0]-p[0],ez=q[1]-p[1],den=dx*ez-dz*ex;if(Math.abs(den)<1e-12)continue;
+   const t=(p[0]*ez-p[1]*ex)/den,u=(p[0]*dz-p[1]*dx)/den;if(t>0&&u>=-1e-9&&u<=1+1e-9)best=Math.max(best,t);}   // the ray t·d meets the edge p + u·e
+  rho.push(best);}
+ return {y:ym,rho};}
+function sheetSeg(l0,l1,n,mat){const pos=[],idx=[];
+ for(let i=0;i<=n;i++){const r=ringAt(l0+(l1-l0)*i/n);for(let k=0;k<SHM;k++){const a=2*Math.PI*k/SHM,rr=r.rho[k]+SHOFF;pos.push(rr*Math.cos(a),r.y,rr*Math.sin(a));}}
+ for(let i=0;i<n;i++)for(let k=0;k<SHM;k++){const a=i*SHM+k,b=i*SHM+(k+1)%SHM,c=(i+1)*SHM+(k+1)%SHM,d=(i+1)*SHM+k;idx.push(a,b,c,a,c,d);}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();return new T.Mesh(g,mat);}
+function sheetArea(l0,l1){if(!(l1>l0))return 0;const n=Math.max(8,Math.ceil((l1-l0)/.25)),tri=(a,b,c)=>{const u=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],w=[c[0]-a[0],c[1]-a[1],c[2]-a[2]];return .5*Math.hypot(u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]);};
+ let A=0,prev=null;for(let i=0;i<=n;i++){const r=ringAt(l0+(l1-l0)*i/n),v=r.rho.map((q,k)=>[q*Math.cos(2*Math.PI*k/SHM),r.y,q*Math.sin(2*Math.PI*k/SHM)]);   // the surface's own area, ring to ring, without the small float
+  if(prev)for(let k=0;k<SHM;k++){const a=prev[k],b=prev[(k+1)%SHM],c=v[(k+1)%SHM],d=v[k];A+=tri(a,b,c)+tri(a,c,d);}prev=v;}return A;}
+/* the skirt: its waist is the outline of the three legs at the dock, its hem is the coil ring itself (radius R_CO cos 60°, height R_CO sin 60°); straight lines run from the waist to the hem at each of the SHM azimuths */
+const skRing=(top,yR,rR,t)=>({y:top.y+(yR-top.y)*t,rho:top.rho.map(q=>q+(rR-q)*t)});
+function skirtSeg(top,yR,rR,t0,t1,n,mat){const pos=[],idx=[];
+ for(let i=0;i<=n;i++){const t=t0+(t1-t0)*i/n,r=skRing(top,yR,rR,t),off=2*SHOFF*(1-t);for(let k=0;k<SHM;k++){const a=2*Math.PI*k/SHM,rr=r.rho[k]+off;pos.push(rr*Math.cos(a),r.y,rr*Math.sin(a));}}
+ for(let i=0;i<n;i++)for(let k=0;k<SHM;k++){const a=i*SHM+k,b=i*SHM+(k+1)%SHM,c=(i+1)*SHM+(k+1)%SHM,d=(i+1)*SHM+k;idx.push(a,b,c,a,c,d);}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();const m=new T.Mesh(g,mat);return m;}
+function skirtArea(top,yR,rR){const n=48,tri=(a,b,c)=>{const u=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],w=[c[0]-a[0],c[1]-a[1],c[2]-a[2]];return .5*Math.hypot(u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]);};
+ let A=0,prev=null;for(let i=0;i<=n;i++){const r=skRing(top,yR,rR,i/n),v=r.rho.map((q,k)=>[q*Math.cos(2*Math.PI*k/SHM),r.y,q*Math.sin(2*Math.PI*k/SHM)]);
+  if(prev)for(let k=0;k<SHM;k++){const a=prev[k],b=prev[(k+1)%SHM],c=v[(k+1)%SHM],d=v[k];A+=tri(a,b,c)+tri(a,c,d);}prev=v;}return A;}
+function lRing(y){let a=LDK,b=L0;if(ringAt(a).y<=y)return a;if(ringAt(b).y>=y)return b;for(let i=0;i<40;i++){const m=(a+b)/2;if(ringAt(m).y>y)a=m;else b=m;}return (a+b)/2;}   // the leg station whose plane is at height y above the Locus
+function buildOpt(o,i){if(o.G){pull(GR.wallsS,o.ss.meshes);pull(GR.wallsK,o.sh.meshes);pull(OCC,[o.coil]);pull(GR.heat,o.hS.parts.concat(o.hU.parts));drop(o.G);}   // a rebuild replaces the last one
+ const G=o.G=new T.Group();S.add(G);
+ o.sh={meshes:[],segs:[]};const yR=o.R_CO*Math.sin(CEL[2]),rR=o.R_CO*Math.cos(CEL[2]),top=ringAt(LDK);o.LRING=lRing(yR);o.HEM={y:yR,r:rR,top:top.y};   // the skirt hangs from the dock to the coil ring, which is its hem
+ o.mir=[];for(let i=0;i<9;i++){const t0=i/9,t1=(i+1)/9,m=wallMat(),w=skirtSeg(top,yR,rR,t0,t1,4,m);w.visible=WALLS.K;G.add(w);GR.wallsK.push(w);o.sh.meshes.push(w);m.opacity=.16;
+  const mi=new T.Mesh(w.geometry,MIRM(w.geometry));mi.visible=WALLS.K;mi.renderOrder=-1;G.add(mi);GR.wallsK.push(mi);o.sh.meshes.push(mi);o.mir.push(mi);o.sh.segs.push({m,s:L0-(LDK+(o.LRING-LDK)*(t0+t1)/2)});}
+ o.RK=skirtArea(top,yR,rR);o.RKt=skirtArea(top,1.1*o.RT*Math.sin(CEL[2]),1.1*o.RT*Math.cos(CEL[2]));   // the skirt's area as drawn, and with the hem on the true boundary
+ o.ss={meshes:[],segs:[]};   // the sheet wrapped round the three legs, from the dock to the plane of the coil ring
+ [[LDK,Math.min(o.LQ0,o.LRING),3],[Math.min(o.LQ0,o.LRING),o.LRING,6]].forEach(([a,b,n])=>{for(let i=0;i<n;i++){const l0=a+(b-a)*i/n,l1=a+(b-a)*(i+1)/n,m=wallMat(),w=sheetSeg(l0,l1,6,m);w.visible=WALLS.S;G.add(w);GR.wallsS.push(w);o.ss.meshes.push(w);o.ss.segs.push({m,s:L0-(l0+l1)/2});}});
+ o.RS=sheetArea(LDK,o.LRING);o.RSt=sheetArea(LDK,lRing(1.1*o.RT*Math.sin(CEL[2])));   // the sheet's area as drawn, and with the coil ring on the true boundary
+ {const ar=Math.min(ARC,.4*(o.R_CO-o.R_FB)),yc=Math.min(o.R_FB,o.R_CO*Math.sin(CEL[2])-1.05*ar),tc0=Math.acos(yc/o.R_FB);   // the boundary, flat under the top coil where the turn is held below its plane
+  G.add(new T.Mesh(new T.SphereGeometry(o.R_FB,64,24,0,Math.PI*2,tc0,Math.PI/2-tc0),mFB));
+  if(tc0>0){const cap=new T.Mesh(new T.CircleGeometry(o.R_FB*Math.sin(tc0),64),mFB);cap.rotation.x=-Math.PI/2;cap.position.y=yc;G.add(cap);}}
+ const RWD=.6,RA=o.rib?o.R_CO+RWD/2:o.R_CO;   // ribbons 0.6 m wide lie along the rays from the Locus; struts meet them along their middle
+ [CEL[2]].forEach(el=>{let m;   // one coil, the top one
+  if(o.rib)m=new T.Mesh(new T.LatheGeometry([new T.Vector2(o.R_CO*Math.cos(el),o.R_CO*Math.sin(el)),new T.Vector2((o.R_CO+RWD)*Math.cos(el),(o.R_CO+RWD)*Math.sin(el))],180),mRib);
+  else{m=new T.Mesh(new T.TorusGeometry(o.R_CO*Math.cos(el),Math.max(.12,.012*o.R_CO),12,180),mCoil);m.rotation.x=Math.PI/2;m.position.y=o.R_CO*Math.sin(el);}
+  G.add(m);OCC.push(m);o.coil=m;});
+ o.struts=arms.map((Ar,ai)=>{const a=[90,210,330][ai]*Math.PI/180;return [[1.2,2],[3.2,2]].map(([ds,ci])=>{const loc=P(Math.max(L0-o.R_FB-ds,LDK+.35+(ds<2?.6:0)),RC,0),w=loc.clone().applyMatrix4(Ar.kid.matrixWorld);let c=cpt(CEL[ci],a,RA);if(segMin(w,c)<1.03*o.R_FB)c=cpt(CEL[2],a,RA);const m=new T.Mesh(ROD,mStrut);G.add(m);return {m,loc,c};});});   // two struts from every leg, kept outside the boundary
+ o.hS=shell(o.R_SUB,0xfff0c8,.28,G);o.hU=shell(R_U,0xff6f91,.045,G);
+ o.CH=CHB.map(p=>prep(Object.assign({},p,{v:VFR*p.k}),o));o.chL=mkPart(o.CH.length,G);
+ o.VP=[];arms.forEach(Ar=>Ar.opt[i].hot.forEach(h=>{const a=h.p.clone().applyMatrix4(Ar.kid.matrixWorld),b=h.q.clone().applyMatrix4(Ar.kid.matrixWorld);
+  for(let k=0;k<3;k++){const p0=a.clone().lerp(b,rnd()),u=p0.clone().normalize().addScaledVector(runit(),.25).normalize();   // swept out from the Locus by the plasma
+   o.VP.push(prep({o:p0,u,v:VL0+(VL1-VL0)*rnd(),te:h.t0+rnd()*h.du},o));}}));
+ o.vpL=mkPart(o.VP.length,G);
+ let tl=0;o.CH.concat(o.VP).forEach(p=>{if(isFinite(p.tt))tl=Math.max(tl,p.te+p.tt+p.dl);});o.TLAST=tl;o.PL=Math.max(1e-6,(tl-TB)/6);o.LV=Math.max(.3,(tl-TB)/o.PL);   // the rebuild starts as the last charged particle is turned; a slow exhaust is shown faster than 1 µs a second, so that it takes at most 6 s
+ G.visible=false;}
+[2,0,1].forEach(i=>buildOpt(OPTS[i],i));   // option 3 first, so its particles are drawn exactly as in v5
+function rebuild(){const rz=arms.map(Ar=>Ar.kid.rotation.z);arms.forEach(Ar=>{Ar.kid.rotation.z=-TH;});S.updateMatrixWorld(true);   // rebuilt with the legs flush, as at the start
+ arms.forEach(Ar=>{Ar.opt.forEach(dropArmOpt);Ar.opt=OPTS.map(o=>armOpt(Ar.kid,Ar.all,o));});
+ seed=SEED0;[2,0,1].forEach(i=>buildOpt(OPTS[i],i));
+ arms.forEach((Ar,k)=>{Ar.kid.rotation.z=rz[k];});S.updateMatrixWorld(true);}
+
+/* ---- per-frame state ---- */
+let HOTN=0,COL={},PILEN={};
+function drawPile(c){const {U}=colAt(c),N0=8*O.NB,tw=PH/N0,n=clamp(N0*(1-U/(NRUN*R_FB)),0,N0),nf=Math.floor(n+1e-9),fr=n-nf>1e-6?n-nf:0;   // one wafer per drawn bay; the top one is fed into the chute as its bay rises
+ PILE.forEach(Q=>{let i=0;const lf=synG.visible?PLIFT:0;Q.cap.position.y=YF+.025+lf;Q.posts.forEach(m=>{m.visible=lf>0;m.scale.y=lf;m.position.y=YF+lf/2;});const put=(y,h,k)=>{tq.set(0,0,0,1);ts.set(1,Math.max(h,1e-4),1);tv.set(0,YA+YF-y+lf,0);tm.compose(tv,tq,ts);Q.w.setMatrixAt(i++,tm);};
+  if(fr)put(YTOP-fr*tw/2,fr*tw*.85,N0-nf-1);for(let j=0;j<nf;j++)put(YTOP-fr*tw-(j+.5)*tw,tw*.85,N0-nf+j);
+  Q.w.count=i;Q.w.instanceMatrix.needsUpdate=true;Q.f.position.y=YA+YF-(YTOP-n*tw-.02)+lf;});
+ PILEN={n,N0,tw,shown:PILE[0].w.count,bottom:YTOP-n*tw};}
+const SPILE=L0-LDK;   // the column's base: the pile against the coupling disc, at the end of the dock
+function colAt(c){const nb=O.NB,D=R_FB;   // how far the column has advanced since the first Hammer, and the first bay still standing
+ if(c.k==='init')return{U:0,q0:0};if(c.k==='end')return{U:NRUN*D,q0:NRUN*nb};
+ if(c.k==='conv')return{U:(c.e+colG(clamp((c.t-TL)/(PER-TL),0,1),(O.R_W-D)/D))*D,q0:(c.e+1)*nb};
+ return{U:c.e*D,q0:c.e*nb};}
+const nodeAt=(s,u)=>{const l=L0-s,h=half(l)*.985,r=RC*.985*u;return[P(l,0,0),P(l,r,-h),P(l,r,h),P(l,r,0)];};   // A, Cm, Cp, M; a stage leaving the pile opens out from the apex line
+const RIN=[[0,1],[0,2],[1,3],[3,2],[0,3]],RLO=[[0,0],[1,1],[2,2],[3,3]],RDG=[[[1,0],[3,2],[0,3]],[[0,1],[2,3],[3,0]]],CCOOL=new T.Color(0xe8dcc0),tq0=new T.Quaternion();
+function drawLattice(A,c,t){const {U,q0}=colAt(c),d=O.DB,qm=Math.floor((SPILE-TSL+U)/d-1e-9),R=[];let ni=0,nh=0;
+ const ZU=SPILE-(TSL+d*Math.floor((SPILE-TSL)/d));   // a stage opens out over the gap between the pile and the column's base at rest, so the column at rest is all open
+ for(let q=q0;q<=qm;q++){const s=TSL+d*q-U;R.push({q,s,n:nodeAt(s,clamp((SPILE-s)/ZU,0,1))});}
+ const put=(m,i,p,q,sc,col)=>{tv.subVectors(q,p);const len=tv.length();
+  if(len<1e-6||sc<=0){ts.set(1e-4,1e-4,1e-4);tm.compose(p,tq0,ts);}else{tq.setFromUnitVectors(UP,tv.normalize());ts.set(SR*sc,len,SR*sc);tm.compose(tv.addVectors(p,q).multiplyScalar(.5),tq,ts);}
+  m.setMatrixAt(i,tm);m.setColorAt(i,col);};
+ const strut=(p,q,s)=>{if(s>=R_FB){put(A.ic,ni++,p,q,1,CCOOL);return;}let sc=1;tc.copy(HBASE);
+  if(c.k!=='conv'&&t!==null&&t>s/C0){const ht=clamp((Math.log(O.mE*eC(s))-Math.log(1e6))/(Math.log(7e8)-Math.log(1e6)),0,1);tc.copy(ORG).lerp(HHOT,.35+.65*ht);
+   const t0=t0L(s,O.R_SUB);if(t>t0){const f=clamp((t-t0)/duL(s,O.R_SUB),0,1);sc=1-f;tc.lerp(HDARK,f);}}
+  HOTN+=sc>0?1:0;put(A.ih,nh++,p,q,sc,tc);};
+ R.forEach((g,i)=>{RIN.forEach(([a,b])=>strut(g.n[a],g.n[b],g.s));const N=R[i+1];
+  if(N){const ms=(g.s+N.s)/2;RLO.forEach(([a,b])=>strut(g.n[a],N.n[b],ms));RDG[g.q&1].forEach(([a,b])=>strut(g.n[a],N.n[b],ms));}});
+ [A.ic,A.ih].forEach((m,k)=>{m.count=k?nh:ni;m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;});
+ COL={U,q0,qm,tip:R.length?R[0].s:null,base:R.length?R[R.length-1].s:null,n:ni+nh,hot:nh,d,ZU,open:R.length?clamp((SPILE-R[R.length-1].s)/ZU,0,1):null};}
+function glow(s,c){if(c.k==='init')return 0;const t=c.k==='end'?1:c.t,on=s/VN;return t<on?0:O.mE*eC(s)/HREF*Math.exp(-(t-on)/.3);}   // heat per Engagement, 1 where it equals v11's 100 g Engagement's at its 7.02 m
+function drawParts(L,arr,t,col0,col1,vis){
+ const P=L.geometry.attributes.position.array,Cc=L.geometry.attributes.color.array,o=new T.Vector3(),q=new T.Vector3();let nt=0;
+ arr.forEach((p,i)=>{const k=i*6;let on=vis&&t!==null&&t>p.te;
+  if(on){const tau=t-p.te;if(tau>=p.tt&&tau<=p.tt+p.dl)nt++;pos(p,tau,o);pos(p,Math.max(0,tau-.7/p.v),q);const d=o.length();if(d>34)on=false;
+   else{P[k]=q.x;P[k+1]=q.y;P[k+2]=q.z;P[k+3]=o.x;P[k+4]=o.y;P[k+5]=o.z;const cc=(p.u.y>0&&col1)?col1:col0,fd=1-d/34;
+    Cc[k]=cc.r*.15*fd;Cc[k+1]=cc.g*.15*fd;Cc[k+2]=cc.b*.15*fd;Cc[k+3]=cc.r*fd;Cc[k+4]=cc.g*fd;Cc[k+5]=cc.b*fd;}}
+  if(!on){for(let j=0;j<6;j++)Cc[k+j]=0;}});
+ L.geometry.attributes.position.needsUpdate=true;L.geometry.attributes.color.needsUpdate=true;return nt;}
+function apply(c){
+ CUR=c;const conv=1,eT=c.e,e=c.k==='end'?NE-1:c.e%NE,t=(c.k==='burn'||c.k==='leave'||c.k==='conv')?c.t:null;
+ const mv=c.k==='conv'?clamp((c.t-TL)/(PER-TL),0,1):c.k==='end'?1:0;HOTN=0;   // share of the convergence's ship time
+ arms.forEach((Ar,ai)=>{Ar.kid.rotation.z=-TH*conv;Ar.kid.updateMatrixWorld(true);O.struts[ai].forEach(q=>rodSet(q.m,q.loc.clone().applyMatrix4(Ar.kid.matrixWorld),q.c,.06));const A=Ar.opt[O.idx];{const B0=LDK+.02,F0=LQ0-PITCH*NE,F=F0+PITCH*(e+mv),B=Math.min(F-1e-4,B0+PITCH*(eT+mv)),sc=(F-B)/(F0-B0);A.stk.scale.x=Math.max(1e-4,sc);A.stk.position.x=B-sc*B0;A.stk.visible=F-B>.002;}   // the stack empties from the dock end
+  Ar.els.forEach((E,j)=>{let vis=true,l=L0,band=.03;const lb=j>e?LQ0-PITCH*(j-e-1):LQ0;   // where it sat at the last burn
+   if(c.k==='end'){vis=j===NE;l=L0;}
+   else if(j<e)vis=false;
+   else if(j===e){l=L0;vis=!((c.k==='burn'&&t>8e-9)||c.k==='leave'||c.k==='conv');}
+   else if(c.k!=='conv'){l=LQ0-PITCH*(j-e-1);band=1;}
+   else if(j===e+1){l=L0-sliceS(mv,R_FB,O.R_W,(O.R_W-R_FB)/R_FB);band=1-.97*sm(mv/.3);}   // free flight from the stack front, then docked on the column tip
+   else{l=LQ0-PITCH*(j-e-1)+PITCH*mv;band=1;}
+   E.g.visible=vis;if(vis){E.g.position.x=l-L0;E.g.scale.z=Math.tan(half(l))/Math.tan(half(L0));E.bg.scale.x=Math.max(.001,band);
+    const gl=glow(L0-lb,c);E.bm.emissiveIntensity=.3+1.2*gl;E.bm.emissive.copy(ORG).lerp(YEL,Math.min(1,gl));}});
+  if(ai===0)O.ss.segs.concat(O.sh.segs).forEach(sg=>{const gl=glow(sg.s,c);sg.m.emissiveIntensity=.42+1.3*Math.min(1.5,gl);sg.m.emissive.copy(ORG).lerp(YEL,Math.min(1,gl));});
+  A.segs.forEach(sg=>{const gl=glow(sg.s,c);sg.m.emissiveIntensity=.42+1.3*Math.min(1.5,gl);sg.m.emissive.copy(ORG).lerp(YEL,Math.min(1,gl));});
+  A.mCool.emissiveIntensity=.55*glow(R_FB+.4,c);
+  drawLattice(A,c,t);});
+ drawPile(c);
+ // Hammer, flash, shells
+ const hf=c.hf;ham.visible=hf!==undefined&&hf>=0&&hf<1;if(ham.visible)ham.position.set(0,(YPIN+XDISC)*(1-hf),0);   // it arrives as the target closes
+ const fo=t!==null&&t<4e-7?.95*Math.exp(-t/4e-8):0;flash.material.opacity=fo;flash.visible=fo>.01;flash.scale.setScalar(.2+2.4*Math.min(1,(t||0)/5e-8));
+ const rg=t!==null?C0*t:99,rn=t!==null?VN*t:99;
+ shG.visible=rg<45;shG.scale.setScalar(Math.max(.01,rg));shG.material.opacity=.07*(1-rg/45);
+ shN.visible=rn<45;shN.scale.setScalar(Math.max(.01,rn));shN.material.opacity=.15*(1-rn/45);
+ let anyH=false;[O.hS,O.hU].forEach(x=>{const on=(c.k==='burn'||c.k==='leave')&&t>=x.r/VN;x.parts.forEach(o=>o.visible=on&&!!(window.__view||{}).heat);anyH=anyH||on;});   // heat radii appear with the neutrons and go when the rebuild starts
+ if(heatB.getAttribute('aria-pressed')!==String(anyH))heatB.setAttribute('aria-pressed',String(anyH));
+ const AXV=!!(window.__view||{}).axis;beam.visible=AXV;exh.visible=AXV&&!(C.position.y<-.3&&Math.hypot(C.position.x,C.position.z)<2);
+ const nT=drawParts(O.chL,O.CH,t,CA,CF,c.k==='burn'||c.k==='leave')+drawParts(O.vpL,O.VP,t,CV,null,c.k==='burn'||c.k==='leave'),tl=Math.min(1,nT/40);
+ mFB.visible=!!(window.__view||{}).field;mFB.opacity=.035+.2*tl;mCoil.emissiveIntensity=mRib.emissiveIntensity=.1+1.1*tl;   // the boundary and the coils light while they turn plasma
+}
+const fT=t=>t<1e-6?(t*1e9).toFixed(t<1e-8?2:0)+' ns':t<1e-3?(t*1e6).toFixed(t<1e-5?2:1)+' µs':t<1?(t*1e3).toFixed(t<1e-2?2:0)+' ms':t.toFixed(2)+' s';
+const fP=p=>p<1e-3?(p*1e6).toFixed(1).replace(/\.0$/,'')+' µs':p<1?(p*1e3).toFixed(0)+' ms':p.toFixed(2)+' s';
+const spent=()=>'Each Engagement consumed its target, with the target’s thin-film rim as tamper, and the lattice inside '+FB+' m, which the column made good from the pile at the coupling disc. The next target is in place; the stack beyond '+UB+' m holds the rest, and the permanent bone with its thin film radiators remains.';
+let lastHud='';
+function hud(c){const n='Engagement '+(c.e+1)+' of '+NE;let s,x,k='';
+ const hm=c.hf!==undefined&&c.hf>=0?' The '+HMJ+' '+(BEAM==='p'?'proton':'heavy-ion')+' Hammer comes down the axis from the spallation source '+(mast.visible?'in the mast':'on the disc')+' and hits the closing target.':'';
+ if(c.k==='init'){s='Initial convergence';x='The three legs swing in until their slices close into one target.'+hm;k='Drawn, not timed';}
+ else if(c.k==='burn'){const t=c.t,w=(on,txt)=>'<span class="w'+(on?' on':'')+'">'+txt+'</span> ';
+  s=n+': Burn';x='The target is consumed. '+w(t<2e-6,'① Charged products expand; the aft half flies out aft.')+w(t>O.T2,'② The field stops the forward half at '+FB+' m or beyond and turns it aft; with the aft half, the ship\'s push.')+w(true,'③ Gammas and neutrons sublimate the lattice inside '+SB+' m and heat the walls.')+w(t>O.T4,'④ The plasma consumes the lattice inside '+FB+' m; the field turns its vapour aft.');}
+ else if(c.k==='leave'){s=n+': Exhaust leaves';x='The aft half flies on aft and the turned forward half follows it. The ship\'s push is the momentum of the whole exhaust: J = '+JR+', so v_e = J ÷ m = '+VE+'.';}
+ else if(c.k==='conv'){s=n+': Next layer converges';x='The thin film radiators shed the heat. Stages from the pile on the disc unfold and push the lattice column '+FB+' m in. The next target, its thin-film rim as tamper, flies from '+UB+' m at '+VS+' m/s and docks on the column tip '+DK+' m from the Locus.'+hm;}
+ else{s='Seven Engagements shown';x=spent();}
+ if(c.t!==undefined&&c.k!=='end')k=fT(c.t)+' after the Hammer · 1 s on screen = '+fP(c.p);
+ s='Option '+O.key+' · '+s;const key=s+x+k;if(key!==lastHud){lastHud=key;$('hS').textContent=s;$('hT').innerHTML=x;$('hC').textContent=k;}}
+
+/* ---- camera: drag to turn, pinch or scroll to zoom, two fingers or right-drag to move, double-tap to reset ---- */
+const tgt=new T.Vector3(0,4.5,0);let dist=26,W=1,H=1,dirty=true;
+const V=window.__view=window.__view||{side:true,spin:false,tour:true};   // kept across restarts of the model; the buttons under the view drive it
+const q=new T.Quaternion(),qh=new T.Quaternion(),qt=new T.Quaternion(),AY=new T.Vector3(0,1,0),aX=new T.Vector3(),aY=new T.Vector3(),aZ=new T.Vector3();
+const DIAG=.62;   // about 35°: the craft lies diagonally across the screen
+const homeQ=o=>o.setFromEuler(new T.Euler(-.2,.85,V.side?-Math.PI/2+DIAG:0,'YXZ'));   // the old view (turned .85, raised .2), laid on its side when asked
+const homeOf=()=>{const k=Math.max(.35,O.R_CO/(1.1*RFB11)),nar=V.side?W/H<1.2:W/H<.9;return{y:4.5*(1+.4*(k-1)),d:(nar?38:26)*(V.side?1.3:1)*(1+.62*(k-1))};};   // option 3 keeps the v5 view; the bigger bubbles are framed further out
+function home(){const h=homeOf();tgt.set(0,h.y,0);homeQ(q);dist=h.d;dirty=true;}
+const atHome=()=>{const h=homeOf();homeQ(qh);return q.angleTo(qh)<1e-6&&Math.abs(dist-h.d)<1e-9&&Math.abs(tgt.x)<1e-9&&Math.abs(tgt.y-h.y)<1e-9&&Math.abs(tgt.z)<1e-9;};
+function place(){q.normalize();C.quaternion.copy(q);C.position.set(0,0,dist).applyQuaternion(q).add(tgt);C.updateMatrixWorld();}
+const vR=new T.Vector3(),vU=new T.Vector3();
+const turnLocal=(ax,a)=>{q.multiply(qt.setFromAxisAngle(ax,a));dirty=true;};
+const orbit=(dx,dy)=>{turnLocal(aY.set(0,1,0),-dx*.006);turnLocal(aX.set(1,0,0),-dy*.006);};   // a trackball in screen axes: no pole, so it goes round and round either way
+const roll=a=>turnLocal(aZ.set(0,0,1),a);
+const spinBy=a=>{qt.setFromAxisAngle(AY,a);q.premultiply(qt);tgt.applyQuaternion(qt);dirty=true;};   // round the ship's own axis
+const zoom=f=>{dist=clamp(dist*f,.6,160);dirty=true;};
+homeQ(q);
+function tourStep(dt){V.tt=(V.tt||0)+dt;const ta=.6+V.tt*.15,el=.18*Math.sin(V.tt*.07),TILT=.95;   // a turntable: the camera circles round a vertical screen axis, and the craft's axis leans TILT off it, so it sits diagonally and sweeps round
+ const top=YF+(mast.visible?12.19+.7:PH+PLIFT+.2),fo=!!(window.__view||{}).field,bot=fo?-.9*R_FB:0,mid=(top+bot)/2,hw=Math.max((top-bot)/2,fo?R_FB:3),hf=Math.atan(Math.tan(C.fov*Math.PI/360)*Math.max(.5,W/H)),dT=hw/Math.sin(Math.min(1.2,hf))*1.55;   // the craft fills much of the screen, with room round it
+ tgt.lerp(aX.set(0,mid+.15*hw*Math.cos(.95),.15*hw*Math.sin(.95)),Math.min(1,dt*2));dist+=(dT-dist)*Math.min(1,dt*2);const ct=Math.cos(TILT),st=Math.sin(TILT),ce=Math.cos(el);aY.set(0,ct,st);aZ.set(ce*Math.cos(ta),ce*Math.sin(ta)*st+Math.sin(el)*ct,-ce*Math.sin(ta)*ct+Math.sin(el)*st);   // aY: the turntable axis, kept as the screen's up; aZ: from the centre to the camera
+ lm.lookAt(aZ,aX.set(0,0,0),aY);qh.setFromRotationMatrix(lm);q.slerp(qh,Math.min(1,dt*2));dirty=true;}
+const tourOff=()=>{if(V.tour){V.tour=false;V.sync&&V.sync();}};
+cv.addEventListener('pointerdown',tourOff);cv.addEventListener('wheel',tourOff,{passive:true});cv.addEventListener('touchstart',tourOff,{passive:true});cv.addEventListener('dblclick',tourOff);
+Object.assign(V,{orbit,roll,zoom,home,pan:(dx,dy)=>pan(dx,dy),setSide:b=>{V.side=b;home();},redraw:()=>{dirty=true;},play:()=>pb.click()});
+function pan(dx,dy){C.updateMatrixWorld();const k=2*dist*Math.tan(C.fov*Math.PI/360)/Math.max(1,H);vR.setFromMatrixColumn(C.matrixWorld,0);vU.setFromMatrixColumn(C.matrixWorld,1);tgt.addScaledVector(vR,-dx*k).addScaledVector(vU,dy*k);dirty=true;}
+let md=null,vx=0,vy=0,vt=0;   // mouse and pen; vx, vy: the drag speed at release, so a flick keeps it turning
+cv.addEventListener('pointerdown',e=>{if(e.pointerType==='touch')return;cv.setPointerCapture(e.pointerId);vx=vy=0;md={x:e.clientX,y:e.clientY,pan:e.button===1||e.button===2||e.shiftKey||e.ctrlKey||e.metaKey};});
+cv.addEventListener('pointermove',e=>{if(!md||e.pointerType==='touch')return;const dx=e.clientX-md.x,dy=e.clientY-md.y,n=performance.now(),dtm=Math.max(4,n-vt);md.x=e.clientX;md.y=e.clientY;vt=n;
+ if(md.pan){pan(dx,dy);vx=vy=0;}else{orbit(dx,dy);vx=.6*vx+.4*dx/dtm;vy=.6*vy+.4*dy/dtm;}});
+const mUp=e=>{if(e.pointerType==='touch')return;md=null;if(performance.now()-vt>90)vx=vy=0;};cv.addEventListener('pointerup',mUp);cv.addEventListener('pointercancel',mUp);
+function coast(dt){if(md||(Math.abs(vx)+Math.abs(vy))<.004){if(!md)vx=vy=0;return;}const ms=dt*1000;orbit(vx*ms,vy*ms);const k=Math.pow(.12,dt);vx*=k;vy*=k;}
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+cv.addEventListener('wheel',e=>{e.preventDefault();vx=vy=0;const u=e.deltaMode===1?16:e.deltaMode===2?H:1,dx=e.deltaX*u,dy=e.deltaY*u;
+ const wheelish=e.deltaMode!==0||(dx===0&&Math.abs(dy)>=50&&Number.isInteger(dy));   // a mouse wheel's notch; a trackpad sends small, smooth steps
+ if(e.ctrlKey)zoom(Math.exp(dy*.01));else if(e.altKey||wheelish)zoom(Math.exp(dy*.0015));else pan(-dx,-dy);},{passive:false});   // trackpad: pinch zooms, two-finger drag moves the centre
+const pick=new T.Raycaster(),pv=new T.Vector2(),lm=new T.Matrix4();
+function centreAt(x,y){const r=cv.getBoundingClientRect();pv.set((x-r.left)/r.width*2-1,-(y-r.top)/r.height*2+1);place();pick.setFromCamera(pv,C);
+ const hit=pick.intersectObjects(S.children,true).find(h=>{let o=h.object;while(o){if(!o.visible)return false;o=o.parent;}const m=h.object.material;return h.object.isMesh&&!(m&&m.transparent&&m.opacity<.5);});
+ if(!hit)return false;C.updateMatrixWorld();aY.setFromMatrixColumn(C.matrixWorld,1);lm.lookAt(C.position,hit.point,aY);q.setFromRotationMatrix(lm);dist=Math.max(.6,C.position.distanceTo(hit.point));tgt.copy(hit.point);dirty=true;return true;}   // the camera stays put and turns to the part; it then orbits round it
+cv.addEventListener('dblclick',e=>{vx=vy=0;if(!centreAt(e.clientX,e.clientY))home();});
+let tp=null,lastTap=0;   // touch: one finger turns, two move the centre, pinch zooms, twist rolls
+const tst=ts=>{if(ts.length<2)return{n:1,x:ts[0].clientX,y:ts[0].clientY};const a=ts[0],b=ts[1];return{n:2,x:(a.clientX+b.clientX)/2,y:(a.clientY+b.clientY)/2,d:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY),r:Math.atan2(b.clientY-a.clientY,b.clientX-a.clientX)};};
+cv.addEventListener('touchstart',e=>{e.preventDefault();vx=vy=0;tp=tst(e.touches);if(e.touches.length===1){const n=performance.now();if(n-lastTap<300){if(!centreAt(tp.x,tp.y))home();}lastTap=n;}},{passive:false});
+cv.addEventListener('touchmove',e=>{e.preventDefault();if(!tp||!e.touches.length)return;const s=tst(e.touches);
+ if(s.n===tp.n){if(s.n===1)orbit(s.x-tp.x,s.y-tp.y);else{pan(s.x-tp.x,s.y-tp.y);if(s.d>0)zoom(tp.d/s.d);let dr=s.r-tp.r;if(dr>Math.PI)dr-=2*Math.PI;if(dr<-Math.PI)dr+=2*Math.PI;if(Math.abs(dr)<.5)roll(dr);}}tp=s;},{passive:false});
+const tEnd=e=>{tp=e.touches.length?tst(e.touches):null;};cv.addEventListener('touchend',tEnd);cv.addEventListener('touchcancel',tEnd);
+/* ---- playback and the progress slider: dragging it pauses playback so it holds where it is put ---- */
+const SCR=4000,heatB=$('heatB');
+let G=0,playing=true,last=performance.now();   // plays on load, and loops
+const pb=$('play'),scrub=$('scrub');
+const setPB=()=>{pb.textContent=playing?'Automatic':'Manual';pb.setAttribute('aria-pressed',String(playing));};
+const hold=()=>{if(playing){playing=false;setPB();}};
+pb.addEventListener('click',()=>{if(!playing&&G>=TOT)G=0;playing=!playing;setPB();last=performance.now();dirty=true;});
+scrub.addEventListener('pointerdown',hold);scrub.addEventListener('touchstart',hold,{passive:true});
+scrub.addEventListener('input',()=>{hold();G=+scrub.value/SCR*TOT;dirty=true;});
+document.querySelectorAll('[data-t]').forEach(b=>b.addEventListener('click',()=>{const o=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',String(o));
+ if(b.dataset.t==='labels')showLabels=o;else if(b.dataset.t==='mast'){mast.visible=o;synG.visible=!o;lastHud='';}else{if(b.dataset.t.startsWith('walls'))WALLS[b.dataset.t.slice(5)]=o;GR[b.dataset.t].forEach(x=>x.visible=o);if(b.dataset.t.startsWith('walls'))renderTables();}dirty=true;}));
+/* ---- coil option: the three ways to make the nozzle coils workable ---- */
+const sic=(x,u)=>LK.si(x,u,3).replace(/\.(\d*?)0+(?=\u00a0)/,(m,d)=>d?'.'+d:'');   // an SI prefix, up to 3 figures, trailing zeros dropped
+const F2=x=>x>=.1?x.toFixed(2):sg(x,2);
+const VAL={FB:()=>FB,SB:()=>SB,UW:()=>UB,B:()=>String(O.B),CO:()=>F1(1.1*O.RT),J:()=>JR,O2:()=>sic(OPTS[1].m*1000,'g')+' at '+sic(OPTS[1].f,'Hz'),
+ HM:()=>sic(LK.EH*1e6,'J'),HPS:()=>sic(LK.EH*1e6*LK.f,'J')};
+function relabel(){const sl=(L,lg,sh)=>{L.el.dataset.l=lg;L.el.dataset.s=sh;};
+ sl(lHar,'Lattice inside '+FB+' m: consumed at every burn','Lattice, consumed');const bw=BEAM==='p'?'GeV protons':'heavy ions';
+ sl(lSy,'Remote spallation source: synchrotron on the disc, firing '+bw+' at the Locus','Spallation source');sl(lMa,'Remote spallation source: linear accelerator in the mast, firing '+bw+' at the Locus','Spallation source');sl(lQ,'Targets stacked from '+UB+' m out to the dock','Target stack');
+ sl(lCO,O.rib?'Nozzle coil: a thin ribbon edge-on to the Locus, schematic':'Nozzle coil: schematic, not yet sized','Nozzle coil');
+ sl(lFB,'Field boundary: the forward plasma stops no nearer than '+FB+' m','Field boundary, ≥ '+FB+' m');
+ sl(lS,'Carbon sublimates: '+SB+' m',SB+' m');sl(lU,'U-238 stays solid beyond '+RU+' m, no tamper absorption counted',RU+' m');sl(lEx,'Exhaust aft: v_e = J ÷ m = '+VE,'Exhaust aft');
+ aFB.position.set(R_FB*Math.sin(1.2)*Math.cos(.2),R_FB*Math.cos(1.2),R_FB*Math.sin(1.2)*Math.sin(.2));aCO.position.copy(cpt(CEL[2],.9,O.rib?O.R_CO+.3:O.R_CO));
+ aS.position.set(O.R_SUB*Math.cos(-.5),0,O.R_SUB*Math.sin(-.5));aU.position.set(R_U*Math.cos(-.5),0,R_U*Math.sin(-.5));narrow=null;}
+function gFor(c){if(c.k==='init')return c.f*ST.init;if(c.k==='end')return TOT;const b=ST.init+c.e*CYC;   // the same moment in another option
+ if(c.k==='burn')return b+c.t/PB;if(c.k==='leave')return b+ST.burn+Math.min(LV*.999,(c.t-TB)/PL);return b+ST.burn+LV+c.cu;}
+function setOpt(i,keep){queueMicrotask(fillLedger);const prev=keep?stateAt(G):null,wasHome=atHome();O=OPTS[i];
+ R_FB=O.R_FB;LQ0=O.LQ0;LMOUTH=O.LMOUTH;PER=O.PER;PL=O.PL;LV=O.LV;CYC=ST.burn+LV+ST.conv;NRUN=NE+Math.max(0,Math.floor((LQ0-PITCH*NE-LDK-.02)/PITCH));TOT=ST.init+NRUN*CYC+1;TL=TB+LV*PL;PCV=Math.max(1e-12,(PER-TL)/ST.conv);
+ FB=F1(O.RT);SB=F2(O.R_SUB);UB=F1(O.R_W);VS=sg(2*R_FB/(PER-TL),3);DK=(2*R_FB-O.R_W).toFixed(2);JR=siR(J0*O.mE,J1*O.mE,'N·s');HMJ=sic(LK.EH*1e6*O.mE,'J');
+ OPTS.forEach((o,j)=>{o.G.visible=j===i;arms.forEach(Ar=>Ar.opt[j].og.visible=j===i);});
+ arms.forEach(Ar=>{Ar.mark.wall.position.copy(P((LQ0+LMOUTH)/2,RC,0));Ar.mark.q.position.copy(P(LQ0-2.4,RC*.95,0));Ar.mark.lat.position.copy(P(L0-R_FB-Math.min(1.5,(O.R_W-R_FB)/2),.25,.1));});
+ if(!keep||wasHome)home();relabel();document.querySelectorAll('[data-v]').forEach(x=>x.textContent=VAL[x.dataset.v]());
+ document.querySelectorAll('[data-o]').forEach(x=>x.setAttribute('aria-checked',String(+x.dataset.o===i)));
+ G=prev?gFor(prev):0;scrub.value=Math.round(G/TOT*SCR);lastHud='';dirty=true;fitNote();renderLink();}
+document.querySelectorAll('[data-o]').forEach(b=>b.addEventListener('click',()=>setOpt(+b.dataset.o,true)));
+const HCOL={p:0xffc46b,h:0xbfeaff};   // the Hammer's colour: GeV protons or heavy ions, the calculator's Hammer energy either way
+function setBeam(k){BEAM=k;ham.material.color.set(HCOL[k]);document.querySelectorAll('[data-b]').forEach(x=>x.setAttribute('aria-checked',String(x.dataset.b===k)));relabel();lastHud='';dirty=true;}
+document.querySelectorAll('[data-b]').forEach(b=>b.addEventListener('click',()=>setBeam(b.dataset.b)));
+/* ---- the link to the calculator: the strip under the view, the flag on the view, and the tables at the foot of the page ---- */
+const kTx=M=>!(M>0)||!isFinite(M)?'—':M<=1?'≤ 0 (Hammer alone)':(1-1/M).toFixed(Math.min(12,Math.max(5,Math.ceil(Math.log10(M))+3)));   // written as the calculator writes them
+const mTx=M=>!(M>0)||!isFinite(M)?'—':M<1e6?sg(M,5):LK.si(M,'');
+const fM=kg=>kg>=1e3?sg(kg/1e3,3)+' t':LK.si(kg*1000,'g',3);
+const cnt=x=>x>=1e12?sg(x/1e12,3)+' trillion':x>=1e9?sg(x/1e9,3)+' billion':x>=1e6?sg(x/1e6,3)+' million':sg(x,3);
+const mol=N=>sg(N/NA,4)+' mol',tms=o=>o.f===1?'':', '+(o.f===10?'ten':sg(o.f,3))+' times a second',colName=()=>VCOL==='min'?'Min Ve':'Max Ve';
+const CN_V=1600*59.7e6,VOLG=.184196543;   // J/m³ that vaporise carbon: 1,600 kg/m³ × 59.7 MJ/kg; cm³ per g of v11's target mix
+function fitNote(){const o=O;let t='';
+ if(o.big)t='Not to scale: option '+o.key+'’s field boundary is at '+F1(o.RT)+' m, beyond the '+F1(W_MAX/1.05)+' m the drawn legs can hold; it is drawn at '+F1(o.R_FB)+' m.';
+ else if(o.small)t='Not to scale: option '+o.key+'’s field boundary is at '+F1(o.RT)+' m, inside the drawn 0.543 m target; it is drawn at '+F1(o.R_FB)+' m.';
+ if(o.PER<=TB+o.LV*o.PL)t+=(t?' ':'')+'Its period, '+fP(o.PER)+', is shorter than the field takes to turn the plasma: Engagements would overlap.';
+ $('fit').textContent=t;$('fit').hidden=!t;}
+function renderLink(){const cur=linkOK(window.__mrgLink),c=LK[VCOL],pm=sic(MT*1000,'g'),pf=sic(LK.f,'Hz'),md=LK.mode;
+ $('lkMode').textContent=md==='mf'?'its Set mass flow rows, '+colName()+' column':'its Set mass flow inputs, '+colName()+' column';
+ const rows=[['Pulse',pm+' at '+pf,'period '+fP(1/LK.f)],['Mass flow',sic(LK.mdot,'g/s'),pf+' × '+pm],[colName(),pc(c.ve),sic(c.ve*C0,'m/s')],
+  ['Pulse energy',si4(EP,'J'),LK.rel?'(γ − 1) m c², γ = '+sg(GAM,7):'½ m Ve²'],['Fissions',mol(c.Nf),'E ÷ E_f, E_f = '+sic(LK.Ef/MEV*1e6,'eV')],
+  ['Burnup per engaged mass',c.mt<0?'exceeds the pulse':sg(c.mb/MT*100,4)+' %',sic(c.mb*1000,'g')+' fissioned of '+pm],
+  ['Hammer',sic(LK.EH*1e6,'J'),'S = '+LK.si(LK.S,'n',4)],['K_eff needed',kTx(c.M),'1/(1 − K_eff) = '+mTx(c.M)],
+  ['Generations',mTx(c.M),isFinite(c.dur)?'pulse M × Λ = '+LK.si(c.dur,'s',4):'—'],
+  ['Neutrals forward',si3(EN,'J')+' n, '+si3(EG,'J')+' γ','half the prompt ones, no tamper absorption'],
+  ['Fragments, neutrons',pc(VFR/C0)+', '+pc(VN/C0),'neutrons at '+sg(LK.nu>0?LK.En/LK.nu:2,4)+' MeV'],
+  ['v_e of this nozzle',VE,'J ÷ m; Ve only if every particle left straight aft']];
+ $('lkG').innerHTML=rows.map(([a,b,d])=>'<div><dt>'+a+'</dt><dd><b>'+b+'</b><small>'+d+'</small></dd></div>').join('');
+ const w=[];if(!cur)w.push('<span class="bad">The calculator’s inputs give no pulse at the moment; the animation keeps the last one.</span>');
+ if(md==='g1')w.push('The calculator is throttled to 1 g, which sets no single mass flow: the animation shows the pulse its Set mass flow inputs give, '+sic(LK.mdot,'g/s')+' at '+pf+'. Uncheck Throttle to 1 g to see these rows in the calculator.');
+ if(md==='brach')w.push('The calculator’s Brachistochrone profile sets no mass flow: the animation shows the pulse its Set mass flow inputs give, '+sic(LK.mdot,'g/s')+' at '+pf+', which apply with Accel–coast–decel and Throttle to 1 g off.');
+ if(md==='mf'&&!LK.calc)w.push('The calculator shows no results for its present inputs; these follow from the inputs as they stand.');
+ if(c.mt<0)w.push('<span class="bad">The burnup, '+sic(c.mb*1000,'g')+', exceeds the '+pm+' pulse: at a Ve above the fragment speed the pulse cannot release this energy by its own fission.</span>');
+ if(!$('fit').hidden)w.push('<span class="bad">'+$('fit').textContent+'</span>');
+ $('lkW').innerHTML=w.join(' ');$('lkW').hidden=!w.length;}
+function oc(o){const E=o.E,R=o.RT,V=2*MU0*E/(o.B*o.B),Rc=1.1*R,Vs=2/3*Math.PI*(Rc**3-R**3),Cc=(2/3*Math.PI*Rc**3)/Vs,W0=E/(Cc-1),Bc=Math.sqrt(2*MU0*(E+W0)/Vs),eg=EG*o.mE,en=EN*o.mE;   // one option's numbers, at its true boundary
+ const qr=r=>(eg*.0279+en*.0121)/(2*Math.PI*(r*100)**2)/1000,qc=qr(Rc),qd=qc*1e6*o.f,cut=qd/2e-3,ml0=3*R*1e-4,ml1=3*R*1e-3,TLo=TB+o.LV*o.PL;   // MJ/kg in carbon at r; lattice in kg at 0.1 and 1 g/m
+ return {R,V,Rc,Vs,Cc,W0,Bc,Bm:Math.sqrt(2*MU0*E/Vs),B0:Bc/Cc,Mm:1600*W0/2e9,p:Bc*Bc/(2*MU0),sk:Bc*Bc/MU0,qc,qd,cut,wat:3.71*Math.log2(5*cut)/100,xr:o.Ep/(4*Math.PI*Rc*Rc),
+  r1:Math.sqrt((eg*.0279+en*.0121)/(2*Math.PI*1000))/100,hR:qr(R),ml0,ml1,vm0:Math.sqrt(2*o.Ep/(o.m+ml1)),vm1:Math.sqrt(2*o.Ep/(o.m+ml0)),TLo,vs:2*o.R_FB/(o.PER-TLo),dk:2*o.R_FB-o.R_W,Jo0:J0*o.mE,Jo1:J1*o.mE};}
+function optRows(){const c=LK[VCOL],V=OPTS.map(oc),dr=o=>o.big||o.small?' (as drawn)':'',bu=c.mt<0?'exceeds the pulse':sg(c.mb/MT*100,4)+' %';
+ return [['Field at the field boundary, B, in the lower-bound model',o=>o.B+' T'],
+ ['Engagements and Hammers: the calculator’s pulse and Hammer; option 2 takes a tenth of each at ten times the rate',o=>sic(o.m*1000,'g')+' at '+sic(o.f,'Hz')+'; a '+sic(LK.EH*1e6*o.mE,'J')+' Hammer at each'],
+ ['Forward plasma per Engagement, E = ½ E_p',o=>si4(o.E,'J')],
+ ['Field boundary where the forward plasma stops, (3μ₀E ÷ πB²)^⅓, holding V = 2μ₀E ÷ B²; a lower bound, since a real coil puts less than B there',(o,v)=>sg(v.R,3)+' m; '+sg(v.V,3)+' m³'+(o.big||o.small?'; drawn at '+F1(o.R_FB)+' m, '+(o.big?'the most':'the least')+' the drawn legs hold':'')],
+ ['Nozzle coil, at 1.1 × the field boundary',(o,v)=>o.rib?'a 0.6 m ribbon from '+sg(v.Rc,3)+' m, edge-on to the Locus; as drawn, the narrow ribbon crowds the current onto its edges, which see more than the field at the coils below':'a ring at '+sg(v.Rc,3)+' m'],
+ ['Standing field the coils must hold before each Engagement. While the field turns the plasma the coils keep their flux, so squeezing it into the shell between plasma and coils, V = (2/3)π(R_c³ − R³), multiplies its energy by C = (2/3)πR_c³ ÷ V; stopping E then needs W₀ = E ÷ (C − 1), at B₀ = B_c ÷ C',(o,v)=>'V = '+sg(v.Vs,3)+' m³, C = '+sg(v.Cc,3)+': '+si3(v.W0,'J')+' at '+sg(v.B0,3)+' T'],
+ ['Field at the coils as the plasma stops: at least √(2μ₀E ÷ V); with the standing field, B_c = √(2μ₀(E + W₀) ÷ V), twice the boundary field',(o,v)=>'at least '+sg(v.Bm,3)+' T; '+sg(v.Bc,3)+' T'+tms(o)],
+ ['Magnet structure for the standing field, at least ρW₀ ÷ σ (the virial theorem), with carbon fibre at 1,600 kg/m³ working at 2 GPa; real magnets weigh several times this, before conductor, cryogenics and shielding',(o,v)=>fM(v.Mm)],
+ ['Magnetic pressure on the coils, B_c² ÷ 2μ₀',(o,v)=>si3(v.p,'Pa')+tms(o)],
+ ['Heating of the coil’s skin per Engagement, about B_c² ÷ μ₀ per m³ (the estimate used before), against what vaporises carbon: 1,600 kg/m³ × 59.7 MJ/kg = 95.5 GJ/m³ (the ledger’s 59.7 kJ/g for carbon; 1,600 kg/m³ is the carbon-fibre density used for the magnet mass, not a measured nanotube figure)',(o,v)=>si3(v.sk,'J/m³')+': '+sg(v.sk/CN_V*100,3)+' % of the energy that vaporises carbon'+tms(o)],
+ ['Neutral heat in carbon at the coils, (E_γ × 0.0279 + E_n × 0.0121) ÷ (2πr²), r in cm, whatever the coils’ orientation: per Engagement; per second',(o,v)=>sg(v.qc,3)+' MJ/kg; '+si3(v.qd,'W/kg')],
+ ['Cut in that heat a superconducting magnet at the coils would need, q̇ ÷ 2 mW/kg (ITER’s eighteen 330 t toroidal-field coils take 14–18 kW, 2.4–3.0 mW/kg, so 2 mW/kg is on the safe side); for the neutrons, about 3.71 cm × log₂(5 × the cut) of water, the half-value layer and build-up of 4 MeV neutrons in water; the gammas need dense metal as well',(o,v)=>cnt(v.cut)+': '+sg(v.wat,3)+' m'],
+ ['X-rays per Engagement on a surface facing the Locus at the coils, f_X × E_p ÷ 4πr², f_X the share of E_p radiated as X-rays, not set here',(o,v)=>'f_X × '+si3(v.xr,'J/m²')+tms(o)+(o.rib?', taken only on the ribbons’ edges':'')],
+ ['Thin film radiators start at the field boundary; the neutrals alone would allow √((E_γ × 0.0279 + E_n × 0.0121) ÷ (2π × 1 kJ/g)), a 500 K rise at 2 J/(g·K)',(o,v)=>F1(v.R)+' m (the neutrals alone: '+sg(v.r1,3)+' m)'],
+ ['Radiator set 1, the leg walls: area as drawn, 3 legs × ∫ R_C (2 + φ(l)) dl from the 0.5 m dock to L₀ − R_FB, the two flat faces and the arc of each wedge-shaped wall, R_C = 0.543 m, φ(l) = 2 atan(√3 √(l² − Y₀²) ÷ l), Y₀ = '+sg(Y0,5)+' m; the arcs alone in brackets',o=>sg(o.RW,3)+' m² ('+sg(o.RWarc,3)+' m²) over '+F1(Math.max(0,L0-o.R_FB-LDK))+' m'+(o.big||o.small?'; at the true boundary '+sg(o.RWt,2)+' m² ('+sg(o.RWtarc,2)+' m²)':'')],
+ ['Heat the leg walls reject (set 1), area × 2ε_r σ T⁴ with the PEARLGATE calculator page’s film (ε_r 0.9, T 800 K, both faces; σ = 56.70 nW/(m²·K⁴), so 2 × 0.9 × σ × 800⁴ = '+si3(FLUX,'W/m²')+'): per second; per Engagement, ÷ f, against the forward neutrals’ energy per Engagement, (E_γ + E_n) × the option’s share of the pulse',o=>si3(o.RW*FLUX,'W')+' ('+si3(o.RWarc*FLUX,'W')+'); '+si3(o.RW*FLUX/o.f,'J')+' an Engagement, '+sg(o.RW*FLUX/o.f/(o.mE*(EG+EN))*100,2)+' % ('+sg(o.RWarc*FLUX/o.f/(o.mE*(EG+EN))*100,2)+' %) of '+si3(o.mE*(EG+EN),'J')],
+ ['Radiator set 2, the wrapped sheet: one sheet round all three legs, from the 0.5 m dock to the plane of the coil ring, R_CO × sin 60° from the Locus; its area is its outline round the three legs (the convex hull of their arcs) summed along its length',o=>sg(o.RS,3)+' m² over '+F1(Math.max(0,o.LRING-LDK))+' m of leg'+(o.big||o.small?'; with the coil ring at the true boundary '+sg(o.RSt,2)+' m²':'')],
+ ['Heat the wrapped sheet radiates to space (set 2), area × ε_r σ T⁴ from its outer face only, its inner face looking at the legs, ε_r σ T⁴ = '+si3(FLUX/2,'W/m²')+': per second; per Engagement, ÷ f, against the forward neutrals’ energy per Engagement',o=>si3(o.RS*FLUX/2,'W')+'; '+si3(o.RS*FLUX/2/o.f,'J')+' an Engagement, '+sg(o.RS*FLUX/2/o.f/(o.mE*(EG+EN))*100,2)+' % of '+si3(o.mE*(EG+EN),'J')],
+ ['Radiator set 3, the skirt: one skirt hung from the dock to the coil ring. Its waist is the outline of the three legs at the 0.5 m dock, its hem is the coil ring itself, at radius R_CO cos 60° and R_CO sin 60° from the Locus, and straight lines join them; its area is the sum of the triangles of that surface (72 lines round the axis, 48 steps down)',o=>sg(o.RK,3)+' m², hem radius '+F1(o.HEM.r)+' m, '+F1(o.HEM.top-o.HEM.y)+' m below the dock'+(o.big||o.small?'; with the hem on the true boundary '+sg(o.RKt,2)+' m²':'')],
+ ['Heat the skirt radiates to space (set 3), area × ε_r σ T⁴ from its outer face only, ε_r σ T⁴ = '+si3(FLUX/2,'W/m²')+': per second; per Engagement and against the forward neutrals as above',o=>si3(o.RK*FLUX/2,'W')+'; '+si3(o.RK*FLUX/2/o.f,'J')+' an Engagement, '+sg(o.RK*FLUX/2/o.f/(o.mE*(EG+EN))*100,2)+' % of '+si3(o.mE*(EG+EN),'J')],
+ ['All three sets together, area = set 1 + set 2 + set 3 and heat = set 1 × 2ε_r σ T⁴ (both faces) + (set 2 + set 3) × ε_r σ T⁴ (outer face), each set taken as radiating to space with no shading by another; per second; per Engagement and against the forward neutrals as above',o=>{const A=o.RW+o.RS+o.RK,Q=o.RW*FLUX+(o.RS+o.RK)*FLUX/2;return sg(A,3)+' m²; '+si3(Q,'W')+'; '+si3(Q/o.f,'J')+' an Engagement, '+sg(Q/o.f/(o.mE*(EG+EN))*100,2)+' % of '+si3(o.mE*(EG+EN),'J');}],
+ ['Heat conducted into the strut-end contacts after the hottest lattice is ablated (radiators play no part): each strut end is a tube wall of area A = π t (d − t) = π × 15 µm × (3.52 mm − 15 µm) = '+sg(STRUT.A*1e6,4)+' mm², held at the carbon vaporisation temperature 3,915 K for the period 1/f, the start 300 K, k = 110 W/(m·K) (CNT film; × √(k ÷ 110) for other k, 0.37 at 15 and 2.65 at 770), ρ = 1,550 kg/m³, c from JANAF graphite; 9 contacts, 3 struts at the cut of each of 3 legs; heat per Engagement, conduction only | with the strut’s own surface radiating, then the average power and its share of the wrapped sheet’s radiating capacity (set 2)',o=>{const t=1/o.f,a=STRUT.N*strutQ(t,1),b=STRUT.N*strutQ(t,2),cap=o.RS*FLUX/2;return si3(a,'J')+' | '+si3(b,'J')+' (one contact '+si3(a/STRUT.N,'J')+' | '+si3(b/STRUT.N,'J')+'); '+si3(a*o.f,'W')+' | '+si3(b*o.f,'W')+', '+sg(a*o.f/cap*100,2)+' % | '+sg(b*o.f/cap*100,2)+' % of '+si3(cap,'W');}],
+ ['The largest film that page’s 1 % radiator allowance holds, 1 % × drymass ÷ (ρτ), ρτ = 8,000 kg/m³ × 1 µm = 8 g/m², and the heat it radiates from one face, that area × ε_r σ T⁴ (= the allowance ÷ κ, κ = ρτ ÷ (2ε_r σ T⁴) = '+sg(FILM.rho*FILM.tau/FLUX*1e6,3)+' kg/MW, for both faces); per Engagement and against the forward neutrals as above',o=>{const A=FILM.allow*LK.dry/(FILM.rho*FILM.tau);return isFinite(A)?sg(A,3)+' m², '+si3(A*FLUX/2,'W')+'; '+si3(A*FLUX/2/o.f,'J')+' an Engagement, '+sg(A*FLUX/2/o.f/(o.mE*(EG+EN))*100,2)+' %':'—';}],
+ ['Heat pulse at the start of the radiators, the same formula at the field boundary; it falls as (boundary ÷ r)² along them',(o,v)=>sg(v.hR,3)+' MJ/kg'+tms(o)],
+ ['Lattice consumed per Engagement, m_lat = 3 × boundary × λ, shown at λ = 0.1–1 g/m: no column is sized for this pulse',(o,v)=>siR(v.ml0*1000,v.ml1*1000,'g')],
+ ['Lattice vapour with full mixing, √(2E_p ÷ (m + m_lat))',(o,v)=>pcR(v.vm0/C0,v.vm1/C0)],
+ ['Field turns the last drawn charged particle at',o=>fT(o.TLAST)+dr(o)],
+ ['Exhaust stage on screen, (last turn − 2.25 µs) ÷ its pace, 1 s = 1 µs unless that would take more than 6 s',o=>o.LV.toFixed(2)+' s on screen at 1 s = '+sg(o.PL*1e6,3)+' µs'+dr(o)],
+ ['Convergence stage pace, (period − last turn) ÷ 3.6 s on screen',(o,v)=>'1 s = '+fP((o.PER-v.TLo)/3.6)+dr(o)],
+ ['Targets wait at the larger of U-238’s solid radius and 1.05 × the field boundary, but no farther than 1.9 × the boundary, so that they can still dock within the period',o=>F1(o.R_W)+' m'+(o.WT>o.R_W+1e-9?' (U-238 stays solid only beyond '+RU+' m, no tamper absorption counted)':'')+dr(o)],
+ ['Next target: leaves the stack at the column’s peak speed, 2 × boundary ÷ (period − last turn), flies free and docks on the column tip at matched speed, 2 × boundary − wait from the Locus',(o,v)=>sg(v.vs,3)+' m/s; docks at '+v.dk.toFixed(2)+' m'+dr(o)],
+ ['Push per Engagement J; thrust J × f',(o,v)=>siR(v.Jo0,v.Jo1,'N·s')+'; '+siR(v.Jo0*o.f,v.Jo1*o.f,'N')],
+ ['Mass flow, f × (m + m_lat)',(o,v)=>sic(LK.mdot,'g/s')+' + '+siR(o.f*v.ml0*1000,o.f*v.ml1*1000,'g/s')+' of lattice'],
+ ['Burnup per engaged mass, the calculator’s',()=>bu],
+ ['v_e = thrust ÷ mass flow: J ÷ m for the targets; J ÷ (m + m_lat) counting the lattice, with no push gained from it',(o,v)=>VE+'; '+pcR(v.Jo0/(o.m+v.ml1)/C0,v.Jo1/(o.m+v.ml0)/C0)],
+ ['Generations, M = 1/(1 − K_eff), the calculator’s',()=>mTx(c.M)]].map(([q,f])=>[q,OPTS.map((o,i)=>f(o,V[i]))]);}
+function numRows(){const c=LK[VCOL],pm=sic(MT*1000,'g'),pf=sic(LK.f,'Hz'),ve=sic(c.ve*C0,'m/s'),en=LK.nu>0?LK.En/LK.nu:2,th=MT*1000*VOLG/(Math.PI*54.3**2)/100;
+ const ec=LK.rel?'(γ − 1) m c² with γ = 1/√(1 − (Ve/c)²) = '+sg(GAM,7):'½ × '+pm+' × ('+ve+')²';
+ return [['Burn stage pace','1 s = 0.5 µs','4.5 s on screen show the first 2.25 µs after the Hammer'],
+ ['Exhaust stage pace','1 s = '+sg(O.PL*1e6,3)+' µs','from 2.25 µs until the field has turned the last drawn charged particle, when the rebuild starts: 1 µs a second, or faster where that would take more than 6 s on screen; how long that is in each option is in the coil options table'],
+ ['Pulse and its rate',pm+' at '+pf,'the calculator’s Pulse and Pulse rate, tied by rate × pulse mass = mass flow: '+pf+' × '+pm+' = '+sic(LK.mdot,'g/s')],
+ ['Exhaust velocity Ve, '+colName()+' column',pc(c.ve),'the calculator’s '+colName()+', '+ve+'; its pulse energy gives all of the pulse this speed'],
+ ['Plasma energy E_p',si4(EP,'J'),'the calculator’s pulse energy, its charged fragments: '+ec],
+ ['Fissions per Engagement',mol(c.Nf),'E_p ÷ E_f = '+si4(EP,'J')+' ÷ '+si4(LK.Ef,'J')+', with the calculator’s E_f = 2 × ½ × '+sg(LK.ffm,4)+' u × ('+sg(LK.ffspd,4)+' %c)² = '+sic(LK.Ef/MEV*1e6,'eV')+'; ÷ N_A for mol'],
+ ['Charged products',pc(VFR/C0),'the calculator’s Fragment speed'],
+ ['Neutrons',pc(VN/C0),'c √(1 − (939.565 ÷ (939.565 + '+sg(en,4)+'))²), at the mean prompt energy, '+sg(LK.En,4)+' MeV ÷ '+sg(LK.nu,5)+' per fission'],
+ ['Gammas','c','299,792 km/s'],
+ ['Plasma, all of the pulse','v_rms '+pc(VRMS/C0),'√(2E_p ÷ m) = Ve: the most v_e could be, with every particle leaving straight aft'],
+ ['Lattice vapour','drawn '+pcR(VL0/C0,VL1/C0),'v11’s 1.0–2.3 %c scaled with v_rms ('+pc(VRMS/C0)+' ÷ '+pc(VRMS11/C0)+'); full mixing would give √(2E_p ÷ (m + m_lat)), worked out for each option in the coil options table; poorer mixing leaves it slower'],
+ ['Nozzle coils','schematic, not yet sized','drawn at 1.1 × the field boundary (coil options table), held by two struts from each leg; the standing field the coils must hold, and the magnet it needs, are in the coil options table'],
+ ['Ship’s push per Engagement J',siR(J0,J1,'N·s'),'¼ m v_rms + ½ m v_rms ⟨cos⟩_f'+(LK.rel?', each × γ':'')+', where m v_rms = '+si4(GAM*MT*VRMS,'N·s')+' and ⟨cos⟩_f runs from (1 + cos 40°) ÷ 2 = 0.883 for a 40° cone to 1 for straight aft; the first term is the aft half’s momentum and the second the turned forward half’s, so J is the momentum of the whole exhaust. That is 69–75 % of m v_rms'],
+ ['Exhaust velocity v_e',VE,'J ÷ m for the targets, in every option; Ve, '+pc(c.ve)+', would need every particle to leave straight aft; with the lattice counted, see the coil options table'],
+ ['Thrust',siR(J0*LK.f,J1*LK.f,'N'),'J × f in every option: '+pf+' × '+siR(J0,J1,'N·s')+'; the jet power stays E_p × f = '+si3(EP*LK.f,'W')+', and the energy J does not use leaves sideways'],
+ ['Mass flow',sic(LK.mdot,'g/s')+' + lattice','the calculator’s, in every option, plus f × m_lat of lattice (coil options table), which lowers v_e'],
+ ['Burnup per engaged mass',c.mt<0?'exceeds the pulse':sg(c.mb/MT*100,4)+' %','the calculator’s burnup mass, N_f × 2 × '+sg(LK.ffm,4)+' u = '+sic(c.mb*1000,'g')+', ÷ the '+pm+' pulse'+(c.mt>=0?'; tamper '+sic(c.mt*1000,'g'):'')+'; UD3 burnup is not given, since the calculator does not split the pulse by material'],
+ ['Generations',mTx(c.M),'M = 1/(1 − K_eff) = N_f ÷ S, the calculator’s, with K_eff '+kTx(c.M)+' and its source S = '+sic(LK.EH*1e6,'J')+' Hammer × '+sg(LK.Yn/1e18,4)+' En/MJ = '+LK.si(LK.S,'n',4)+(isFinite(c.dur)?'; its pulse duration M × Λ = '+LK.si(c.dur,'s',4)+' is M generation times of Λ = '+LK.si(LK.lam,'s',4):'')],
+ ['E_γ and E_n forward',si3(EG,'J')+' and '+si3(EN,'J'),'½ × N_f × '+sg(LK.Eg,4)+' or '+sg(LK.En,4)+' MeV per fission: the calculator’s neutrals ledger, the forward half, before any tamper absorption'],
+ ['Carbon sublimates inside',F2(R_SUB)+' m','√((E_γ × 0.0279 + E_n × 0.0121) ÷ (2π × 59.7 kJ/g)), r in cm, per Engagement; √0.1 of it, '+F2(R_SUB*Math.sqrt(.1))+' m, for option 2'],
+ ['U-238 stays solid beyond',RU+' m','√((E_γ × 0.0424 + E_n × 0.0692) ÷ (2π × 0.15 kJ/g)), no tamper absorption counted: U-238 kept below its 1,405 K melting point; 0.0692 cm²/g = 0.3257 b × (N_A ÷ 238.05 g/mol) × (168 MeV ÷ 2 MeV), v11’s coefficient. The next target waits at the larger of this and 1.05 × the field boundary, but no farther than 1.9 × the boundary, beyond which it could not dock on the column within the period; option 2 keeps this radius, its smaller pulses leaving the same heat per second'],
+ ['Pin radius y₀','3.22 m','20 m ÷ (√(A² + 1) − √((0.08A)² + 1)), A = 7.3, from the BIS target-burn model'],
+ ['Leg length L₀','23.73 m','y₀ √(A² + 1)'],
+ ['Inclination when flush θ','6.35°','root of y₀ − d cosθ − L₀ sinθ + R_c cosθ cos(φ/2) − (R_c/√3) sin(φ/2) = 0, d = 0.1867 y₀'],
+ ['Apex angle at the tip φ','119.5°','2 atan(√3 √(L₀² − y₀²) ÷ L₀)'],
+ ['Target','3 slices, R_c 0.543 m','the BIS model’s candle radius; '+pm+' over π R_c² is '+LK.si(th,'m',3)+' thick at v11’s mix, (1/11.2 + 78/19.05 + 2/3.01 + 19/1.4) cm³ = 18.42 cm³ per 100 g, ÷ (π × (54.3 cm)²)'],
+ ['Dock','0.6 m','from 0.1 m above the pin to 0.5 m down the leg, enough to carry the pin lug; the 3.73 m of earlier versions was the BIS model’s burn-out length y₀ √((0.08A)² + 1), where its legs stop burning; these legs are permanent and fed with targets, so the dock only has to hold the pin']];}
+/* ---- the calculator's neutrals ledger: where the forward half of the waste heat goes, for its Min Ve and Max Ve columns, in the animation's selected coil option, per Engagement ---- */
+const share=x=>x>=1e-2?sg(x*100,2)+' %':x>=1e-6?sg(x*1e6,2)+' ppm':sg(x*1e9,2)+' ppb';
+function heatSplit(vc){const c0=LK&&LK[vc];if(!(c0&&c0.ok))return null;const was=VCOL;let r=null;
+ try{VCOL=vc;linkPhysics();arms.forEach(Ar=>Ar.kid.updateMatrixWorld(true));
+  const o=OPTS[O.idx],F=o.mE*(EG+EN),yR=o.R_CO*Math.sin(CEL[2]),rR=o.R_CO*Math.cos(CEL[2]),RS=sheetArea(LDK,lRing(yR)),RK=skirtArea(ringAt(LDK),yR,rR),t=1/o.f;
+  const ml0=3*o.R_FB*1e-4,ml1=3*o.R_FB*1e-3,on=[['leg walls',WALLS.L,o.RW*FLUX],['wrapped sheet',WALLS.S,RS*FLUX/2],['skirt',WALLS.K,RK*FLUX/2]].filter(x=>x[1]),Q=on.reduce((a,x)=>a+x[2],0);
+  r={F,a:[ml0*1000*EVAP,ml1*1000*EVAP],b:[STRUT.N*strutQ(t,1),STRUT.N*strutQ(t,2)],on,c:Q/o.f,f:o.f};}
+ finally{VCOL=was;linkPhysics();}return r;}
+function fillLedger(){if(!LK||!document.getElementById('nlh-a1'))return;
+ const h=document.getElementById('nlh-h');if(h)h.textContent='Where the forward heat goes: the animation’s coil option '+(O.idx+1)+', per Engagement';
+ ['min','max'].forEach((vc,i)=>{const r=heatSplit(vc),set=(k,v)=>{const e=document.getElementById('nlh-'+k+(i+1));if(e)e.innerHTML=v;};
+  if(!r){set('a','&mdash;');set('b','&mdash;');set('c','&mdash;');return;}
+  set('a',siR(r.a[0],r.a[1],'J')+' ('+share(r.a[0]/r.F)+' – '+share(r.a[1]/r.F)+')');
+  set('b',si3(r.b[0],'J')+' | '+si3(r.b[1],'J')+' ('+share(r.b[0]/r.F)+' | '+share(r.b[1]/r.F)+')');
+  set('c',r.on.length?si3(r.c,'J')+' ('+share(r.c/r.F)+'), '+r.on.map(x=>x[0]).join(' + '):'none switched on: 0 J');});
+ const fm=document.getElementById('mf-formulas');if(fm){let e=document.getElementById('mf-heat');if(!e){e=document.createElement('div');e.id='mf-heat';fm.appendChild(e);}
+  e.innerHTML='<p><b>Where the forward heat goes</b> (the lines above, from the animation): per Engagement of the selected coil option, against its forward waste heat. <i>Ablates the struts</i> = m<sub>lat</sub> × '+(EVAP/1000).toFixed(2)+' kJ/g, with m<sub>lat</sub> = 3 × field boundary × λ at λ = 0.1 and 1 g/m, and '+(EVAP/1000).toFixed(2)+' kJ/g = (15.06 g × 59.7 kJ/g + 4.65 g × 47.28 kJ/g) ÷ 19.71 g (CNT and BeO of the cut list). <i>Enters the struts</i> = 9 strut-end contacts × the heat conducted into one strut end held at 3,915 K for 1/f, 2 A (T<sub>h</sub> − T<sub>0</sub>) √(k ρ c t ÷ π) with A = π t<sub>w</sub> (d − t<sub>w</sub>) = 0.1652 mm², k = 110 W/(m·K), ρ = 1,550 kg/m³, c from JANAF graphite (run by finite differences along the 0.3697 m strut, conduction only | with the strut’s own surface radiating, ε 0.9). <i>Managed by the radiators switched on</i> = area × flux ÷ f: leg walls × 2ε<sub>r</sub>σT<sup>4</sup> (both faces), wrapped sheet and skirt × ε<sub>r</sub>σT<sup>4</sup> (outer face), ε<sub>r</sub> 0.9, T 800 K, so ε<sub>r</sub>σT<sup>4</sup> = 20.9 kW/m²; the capacity of the sets taken as radiating to space with no shading by another, not heat deposited on them.</p>';}}
+function renderTables(){const c=LK[VCOL],th=MT*1000*VOLG/(Math.PI*54.3**2)/100,NB=OPTS.map(o=>o.NB),DB=OPTS.map(o=>o.DB);
+ $('numT').innerHTML=numRows().map(([a,b,h])=>'<tr><td data-l="Quantity">'+a+'</td><td class="v" data-l="Value">'+b+'</td><td class="f" data-l="How">'+h+'</td></tr>').join('');
+ const hd=['1 · 20 T, bigger bubble','2 · '+VAL.O2(),'3 · Protected coils'];hd.forEach((t,i)=>{$('oh'+i).textContent=t;});
+ $('optT').innerHTML=optRows().map(([q,cs])=>'<tr><td data-l="Quantity">'+q+'</td>'+cs.map((x,i)=>'<td data-l="'+hd[i]+'">'+x+'</td>').join('')+'</tr>').join('');
+fillLedger();
+ $('optNote').innerHTML='Switched with the Coil option buttons under the view. All three take the calculator’s pulse, '+sic(MT*1000,'g')+' at '+sic(LK.f,'Hz')+' with '+colName()+' '+pc(c.ve)+' and a pulse energy of '+si4(EP,'J')+', and its '+sic(LK.EH*1e6,'J')+' Hammer; option 2 splits them into Engagements a tenth the size at ten times the rate. The coil rows take the coils to keep their flux while the field turns the plasma, since nothing could feed or drain '+si3(OPTS[0].E,'J')+' that fast. The values are the true ones; where the drawn legs cannot hold a boundary the view draws it at their limit, and the rows marked “as drawn” follow the drawing.';
+ $('drawn').innerHTML='Drawn choices: targets drawn 33 mm thick (real ones are '+LK.si(th,'m',3)+'), eight per leg shown one by one with the rest of the stack as one column, the same in every option although option 2’s Engagements are a tenth of the mass; the forward products and the lattice vapour turn at the field boundary on a 0.8 m arc, into a cone of up to 24°; each strut inside the boundary glows and thins from the arrival of the plasma front (s ÷ '+pc(VFR/C0)+'; inside the sublimation radius, of the neutrons, s ÷ '+pc(VN/C0)+') to that of the bulk (s ÷ '+pc(VRMS/C0)+'), over at least 0.2 µs so that it can be seen; the lattice column is pushed from the pile at the coupling disc over the whole convergence, which starts the moment the last drawn charged particle has been turned: from rest to its peak speed, 2 × the boundary ÷ (period − last turn), as the next target docks, then braked to rest at the Locus, with new stages opening out at its base; the next target leaves the stack at that peak speed, flies free and docks on the column tip at matched speed, 2 × the boundary − the wait from the Locus; both reach the Locus as the Hammer hits; the lattice is drawn in bays of the boundary ÷ '+NB[0]+' in option 1, ÷ '+NB[1]+' in option 2 and ÷ '+NB[2]+' in option 3, '+sg(Math.min(...DB),2)+'–'+sg(Math.max(...DB),2)+' m, so that each burn takes whole bays, and its vapour starts along the same lines at 0.8 m bays; the lattice pile on the disc is drawn as a magazine of folded stages holding eight Engagements’ worth, one wafer for each drawn bay, which empties as the column advances: it is drawn far larger than folded stages would be, and the ship’s store (not drawn) holds the rest; the Hammer is drawn descending over the last second on screen before it hits. The drawn legs hold a field boundary of '+F1(D_MIN)+' to '+F1(W_MAX/1.05)+' m and a wait of up to '+F1(W_MAX)+' m: a boundary outside that range is drawn at its limit and flagged on the view. The glow keeps v11’s scale: one unit is v11’s '+sg(HREF/1e6,3)+' MJ/kg at its 7.02 m boundary. The coils are drawn schematically outside the field boundary and are not sized: one ring in options 1 and 2, one 0.6 m ribbon in option 3, with two struts from every leg that stay outside the boundary. The synchrotron is drawn schematically; its ring and magnets are not sized here. The Hammer’s flight time depends on the particles’ energy, which is not set here; the Beam buttons change only its colour and the words.';}
+let rbT=0,geo='';
+const geoKey=()=>OPTS.map(o=>[o.R_FB,o.R_W,o.R_SUB,o.NB,o.PER].map(x=>x.toPrecision(10)).join()).join('|')+'|'+[VFR,VN,VRMS,R_U].map(x=>x.toPrecision(10)).join();
+function relink(){if(GEN!==window.__animGen)return;setTimeout(()=>window.dispatchEvent(new Event('anim-ready')),0);const L=linkOK(window.__mrgLink)?window.__mrgLink:linkOK(LK)?LK:null;   // the calculator's latest pulse, or the last one it gave
+ if(L){LK=L;linkPhysics();const k=geoKey();if(k!==geo){geo=k;rebuild();}setOpt(O.idx,true);renderTables();}renderLink();}
+window.addEventListener('mrg-link',()=>{if(GEN!==window.__animGen)return;clearTimeout(rbT);rbT=setTimeout(relink,120);});
+document.querySelectorAll('[data-c]').forEach(b=>b.addEventListener('click',()=>{const was=VCOL;VCOL=b.dataset.c;if(!linkOK(window.__mrgLink)&&!linkOK(LK)){VCOL=was;return;}
+ document.querySelectorAll('[data-c]').forEach(x=>x.setAttribute('aria-checked',String(x.dataset.c===VCOL)));clearTimeout(rbT);relink();}));
+const vb=$('vb'),ro=new ResizeObserver(()=>{W=vb.clientWidth;H=vb.clientHeight;R.setSize(W,H,false);C.aspect=W/H;C.updateProjectionMatrix();dirty=true;});if(window.__animRO)window.__animRO.disconnect();window.__animRO=ro;ro.observe(vb);
+W=vb.clientWidth;H=vb.clientHeight;
+let first=true;
+function frame(now){if(GEN!==window.__animGen)return;requestAnimationFrame(frame);const dt=Math.min(.1,(now-last)/1000);last=now;
+ if(playing){G+=dt;if(G>=TOT)G=0;scrub.value=Math.round(G/TOT*SCR);dirty=true;}
+ if(V.spin)spinBy(dt*.5);coast(dt);if(V.tour)tourStep(dt);
+ if(!dirty)return;dirty=false;
+ const c=stateAt(G);$('scrubOut').textContent=fClock(shipT(c));apply(c);place();mirrorUpdate(now);R.render(S,C);placeLabels(W,H);hud(c);
+ if(first){first=false;$('load').style.display='none';}}
+setOpt(0,false);geo=geoKey();renderLink();renderTables();setPB();
+/* CN Leo default view: coil option 1 (20 T, bigger bubble) with the skirt as the only radiator set */
+function cnLeoView(){setOpt(0,true);[['wallsL',false],['wallsS',false],['wallsK',true]].forEach(([t,v])=>{const bt=document.querySelector('[data-t="'+t+'"]');if(bt.getAttribute('aria-pressed')!==String(v))bt.click();});}
+cnLeoView();
+setTimeout(()=>window.dispatchEvent(new Event('anim-ready')),0);
+requestAnimationFrame(frame);
+window.__bb={rad:()=>{const o=OPTS[O.idx],yR=o.R_CO*Math.sin(CEL[2]),rR=o.R_CO*Math.cos(CEL[2]);return{L:o.RW,S:sheetArea(LDK,lRing(yR)),K:skirtArea(ringAt(LDK),yR,rR),on:Object.assign({},WALLS),flux:FLUX,rhoTau:FILM.rho*FILM.tau};},coil:()=>{const o=OPTS[O.idx],v=oc(o);return{W0:v.W0,E:o.E,Mm:v.Mm,B:o.B,RT:o.RT};},geo:()=>({L0,Y0,RDISC,TDISC,optIdx:O.idx}),stateAt:g=>stateAt(g),get TOT(){return TOT},ST,setG:g=>{G=g;playing=false;setPB();dirty=true;},cam:(y,d,a,b)=>{tgt.y=y;dist=d;th=a;ph=b;dirty=true;},camAt:(x,y,z,d,a,b)=>{tgt.set(x,y,z);dist=d;th=a;ph=b;dirty=true;},home,camState:()=>({th,ph,dist,tx:tgt.x,ty:tgt.y,tz:tgt.z}),st:()=>({G,playing,mast:mast.visible,syn:synG.visible,btn:pb.textContent,opt:O.key}),setOpt:i=>setOpt(i,true),opt:i=>{const o=OPTS[i];return{R_FB:o.R_FB,R_CO:o.R_CO,R_W:o.R_W,R_SUB:o.R_SUB,TLAST:o.TLAST,LV:o.LV,PER:o.PER,nVP:o.VP.length}},cur:()=>({R_FB,LQ0,LMOUTH,TL,PCV,PER,LV,CYC}),hotN:()=>HOTN,col:()=>COL,pile:()=>PILEN,beam:()=>BEAM,setBeam:k=>setBeam(k),hamCol:()=>ham.material.color.getHex(),yDisc:YPIN+XDISC,heat:()=>[O.hS.parts[0].visible,O.hU.parts[0].visible,heatB.getAttribute('aria-pressed')],els:()=>arms[0].els.map(E=>[E.g.visible,+(E.g.position.x+L0).toFixed(4)]),hamS:()=>[ham.visible,+ham.position.y.toFixed(3)],conv:()=>arms[0].kid.rotation.z/-TH,stkX:()=>arms[0].opt[O.idx].stk.position.x,PITCH,L0,LDK,TB,R_U,link:()=>({VCOL,MT,EP,EG,EN,R_SUB,R_U,VFR,VN,VRMS,VL0,VL1,J0,J1,VE,opts:OPTS.map(o=>({key:o.key,f:o.f,m:o.m,E:o.E,RT:o.RT,R_FB:o.R_FB,R_CO:o.R_CO,R_W:o.R_W,WT:o.WT,big:o.big,small:o.small,NB:o.NB,DB:o.DB,LV:o.LV,PL:o.PL,TLAST:o.TLAST,T2:o.T2,T4:o.T4}))}),relink,nOCC:()=>OCC.length,nWalls:()=>GR.wallsL.length+GR.wallsS.length+GR.wallsK.length,nHeat:()=>GR.heat.length,nScene:()=>{let n=0;S.traverse(()=>n++);return n;},strutMin:()=>{let m=1e9;arms.forEach((Ar,ai)=>O.struts[ai].forEach(q=>{m=Math.min(m,segMin(q.loc.clone().applyMatrix4(Ar.kid.matrixWorld),q.c));}));return m;}};
+}catch(e){fail('The model could not start: '+e.message);}
+};
+window.__startAnim(window.__animSpan||20);
+(function(){const $=id=>document.getElementById(id),V=()=>window.__view||{};
+ const syncB=()=>{$('vTour').setAttribute('aria-pressed',String(!!V().tour));};window.__view=window.__view||{side:true,spin:false,tour:true};window.__view.sync=syncB;
+ $('vTour').addEventListener('click',()=>{const v=V();v.tour=!v.tour;v.redraw&&v.redraw();syncB();});
+ $('cbHeat').addEventListener('change',()=>{const v=V();v.heat=$('cbHeat').checked;v.redraw&&v.redraw();});
+ $('cbAxis').addEventListener('change',()=>{const v=V();v.axis=$('cbAxis').checked;v.redraw&&v.redraw();});
+ const tc=()=>{const h=pg.classList.toggle('noctl');$('ctlT').setAttribute('aria-expanded',String(!h));$('ctlT').textContent=h?'☰ Show controls':'✕ Hide controls';};$('ctlT').addEventListener('click',tc);
+ $('cbField').addEventListener('change',()=>{const v=V();v.field=$('cbField').checked;v.redraw&&v.redraw();});
+ $('vHome').addEventListener('click',()=>V().home&&V().home());
+ const syncAcc=()=>{$('accSel').value=$('accType').value;const sm=window.__simple&&window.__simple.st;if(sm){if(document.activeElement!==$('cMdot'))$('cMdot').value=sm.mdot;if(document.activeElement!==$('cHz'))$('cHz').value=sm.hz;}
+  const b=window.__bb,c=b&&b.coil?b.coil():null;$('cFB').textContent=c&&isFinite(c.RT)?'field boundary '+c.RT.toFixed(1)+' m, coil ring '+(1.1*c.RT).toFixed(1)+' m from the Locus':'';};
+ [['cMdot','mdot'],['cHz','hz']].forEach(([id,k])=>$(id).addEventListener('input',()=>{const v=parseFloat($(id).value);if(!(v>0))return;const t=$(k);t.value=v;t.dispatchEvent(new Event('input',{bubbles:true}));setTimeout(syncAcc,400);}));
+ $('accSel').addEventListener('change',()=>{const a=$('accType');a.value=$('accSel').value;a.dispatchEvent(new Event('change',{bubbles:true}));syncAcc();});
+ window.addEventListener('anim-ready',()=>setTimeout(syncAcc,0));$('coilSel').addEventListener('change',()=>setTimeout(syncAcc,300));syncAcc();
+ const pg=$('pga'),fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement;
+ const syncF=()=>{const on=!!fsEl();$('vFull').setAttribute('aria-pressed',String(on));$('vFull').textContent=on?'Exit full screen':'⛶ Full screen';};
+ $('vFull').addEventListener('click',()=>{if(fsEl()){(document.exitFullscreen||document.webkitExitFullscreen).call(document);}else{const r=pg.requestFullscreen||pg.webkitRequestFullscreen;if(r)r.call(pg);}});
+ document.addEventListener('fullscreenchange',syncF);document.addEventListener('webkitfullscreenchange',syncF);
+ window.addEventListener('keydown',e=>{const t=e.target,tag=t&&t.tagName;if(e.ctrlKey||e.metaKey||e.altKey)return;
+  if(tag==='INPUT'||tag==='SELECT'||tag==='TEXTAREA'||(tag==='BUTTON'&&(e.key===' '||e.key==='Enter')))return;
+  const v=V();if(!v.orbit)return;const st=e.shiftKey?60:20,k=e.key;let ok=true;
+  if(k==='ArrowLeft')v.orbit(-st,0);else if(k==='ArrowRight')v.orbit(st,0);else if(k==='ArrowUp')v.orbit(0,-st);else if(k==='ArrowDown')v.orbit(0,st);
+  else if(k==='q'||k==='Q')v.roll(-Math.PI/36);else if(k==='e'||k==='E')v.roll(Math.PI/36);
+  else if(k==='+'||k==='=')v.zoom(1/1.12);else if(k==='-'||k==='_')v.zoom(1.12);
+  else if(k==='h'||k==='H')v.home();else if(k==='t'||k==='T')$('vTour').click();else if(k==='c'||k==='C')$('ctlT').click();else if(k==='f'||k==='F')$('vFull').click();
+  else if(k===' ')v.play();else ok=false;if(ok)e.preventDefault();});
+ syncB();})();
+</script>
+</body>
+</html>
