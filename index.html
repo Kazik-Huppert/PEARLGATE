@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Kazik Hubert — Nuclear Pulse-Gating &amp; Interstellar Propulsion Projects</title>
-  <meta name="description" content="Open-source simulators, design-space calculators, and engineering repositories by Kazik Hubert, inventor of the PEARL-GATE nuclear pulse-gating propulsion system." />
+  <title>Kazik Huppert — Nuclear Pulse-Gating &amp; Interstellar Propulsion Projects</title>
+  <meta name="description" content="Open-source simulators, design-space calculators, and engineering repositories by Kazik Huppert, inventor of the PEARL-GATE nuclear pulse-gating propulsion system." />
   <style>
     :root {
       --bg: #0b0f17;
@@ -24,13 +24,13 @@
       padding: 2rem 1rem;
     }
     .container {
-      max-width: 900px;
+      max-width: 1000px;
       margin: 0 auto;
     }
     header {
       border-bottom: 1px solid var(--border);
       padding-bottom: 1.5rem;
-      margin-bottom: 2rem;
+      margin-bottom: 1rem;
     }
     h1 {
       font-size: 2rem;
@@ -56,16 +56,28 @@
       color: var(--accent-hover);
       text-decoration: underline;
     }
+    section {
+      margin-top: 2.25rem;
+    }
     h2 {
       font-size: 1.35rem;
-      margin: 2rem 0 1rem;
+      margin-bottom: 1rem;
       color: #ffffff;
     }
+
+    /* Even rows: 3 equal cards per row on desktop, 2 on tablets, 1 on phones */
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 1rem;
     }
+    @media (max-width: 820px) {
+      .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 540px) {
+      .grid { grid-template-columns: minmax(0, 1fr); }
+    }
+
     .card {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -82,6 +94,7 @@
     .card h3 {
       font-size: 1.1rem;
       margin-bottom: 0.5rem;
+      overflow-wrap: anywhere;
     }
     .card h3 a {
       color: var(--accent);
@@ -99,6 +112,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 0.5rem;
       font-size: 0.82rem;
       color: var(--muted);
       border-top: 1px solid var(--border);
@@ -110,10 +124,6 @@
     }
     .card-footer a:hover {
       text-decoration: underline;
-    }
-    #status {
-      color: var(--muted);
-      font-style: italic;
     }
     footer {
       margin-top: 3rem;
@@ -128,7 +138,7 @@
 <body>
   <div class="container">
     <header>
-      <h1>Kazik Hubert</h1>
+      <h1>Kazik Huppert</h1>
       <p class="subtitle">Inventor of Nuclear Pulse-Gating Propulsion (PEARL-GATE) &amp; Interstellar Mission Architectures</p>
       <nav class="nav-links">
         <a href="https://github.com/Kazik-Huppert" target="_blank" rel="noopener">GitHub Profile</a>
@@ -139,33 +149,8 @@
     </header>
 
     <section>
-      <h2>Featured Simulators &amp; Calculators</h2>
+      <h2>Mission &amp; Propulsion Calculators</h2>
       <div class="grid">
-        <article class="card">
-          <div>
-            <h3><a href="/PEARLGATE/LIC%202.html">Proximal Interstellar Nebular</a></h3>
-            <p>A map of the Local interstellar cloud with mission timescale. Browndwarves are Forbidden destinations.</p>
-          </div>
-          <div class="card-footer">
-            <span>Calculator</span>
-            <a href="/PEARLGATE/LIC%202.html">Open &rarr;</a>
-          </div>
-        </article>
-
-    <section>
-      <h2>Animation</h2>
-      <div class="grid">
-        <article class="card">
-          <div>
-            <h3><a href="/PEARLGATE/Burn-fullpage.html">Nuclear Isotropic Heat & Force Management Architecture</a></h3>
-            <p>Animation of how the Propulsive Element Ablation Reaction Locus burns and restores itself.</p>
-          </div>
-          <div class="card-footer">
-            <span>Animation</span>
-            <a href="/PEARLGATE/Burn-fullpage.html">Open &rarr;</a>
-          </div>
-        </article>
-
         <article class="card">
           <div>
             <h3><a href="/PEARLGATE/mission.html">Astronautics Mission Calculator</a></h3>
@@ -176,7 +161,7 @@
             <a href="/PEARLGATE/mission.html">Open &rarr;</a>
           </div>
         </article>
-        
+
         <article class="card">
           <div>
             <h3><a href="/PEARLGATE/propulsion.html">Master Equation</a></h3>
@@ -187,7 +172,7 @@
             <a href="/PEARLGATE/propulsion.html">Open &rarr;</a>
           </div>
         </article>
-        
+
         <article class="card">
           <div>
             <h3><a href="/PEARLGATE/oldmission.html">First Mission Calculator</a></h3>
@@ -198,7 +183,23 @@
             <a href="/PEARLGATE/oldmission.html">Open &rarr;</a>
           </div>
         </article>
-        
+      </div>
+    </section>
+
+    <section>
+      <h2>Star Maps</h2>
+      <div class="grid">
+        <article class="card">
+          <div>
+            <h3><a href="/PEARLGATE/LIC%202.html">Proximal Interstellar Nebular</a></h3>
+            <p>A map of the Local Interstellar Cloud with mission timescales. Brown dwarfs are forbidden destinations.</p>
+          </div>
+          <div class="card-footer">
+            <span>Calculator</span>
+            <a href="/PEARLGATE/LIC%202.html">Open &rarr;</a>
+          </div>
+        </article>
+
         <article class="card">
           <div>
             <h3><a href="/PEARLGATE/pearlgate.html">Local Interstellar Cloud (LIC) 3D Star Map</a></h3>
@@ -213,69 +214,26 @@
     </section>
 
     <section>
-      <h2>All Public GitHub Repositories</h2>
-      <p id="status">Loading repositories from GitHub...</p>
-      <div class="grid" id="repo-grid"></div>
+      <h2>Animations</h2>
+      <div class="grid">
+        <article class="card">
+          <div>
+            <h3><a href="/PEARLGATE/Burn-fullpage.html">Nuclear Isotropic Heat &amp; Force Management Architecture</a></h3>
+            <p>Animation of how the Propulsive Element Ablation Reaction Locus burns and restores itself.</p>
+          </div>
+          <div class="card-footer">
+            <span>Animation</span>
+            <a href="/PEARLGATE/Burn-fullpage.html">Open &rarr;</a>
+          </div>
+        </article>
+      </div>
     </section>
 
+
     <footer>
-      <p>&copy; 2026 Kazik Hubert &bull; Hosted on GitHub Pages</p>
+      <p>&copy; 2026 Kazik Huppert &bull; Hosted on GitHub Pages</p>
     </footer>
   </div>
 
-  <script>
-    const username = "kazik-huppert";
-    const grid = document.getElementById("repo-grid");
-    const status = document.getElementById("status");
-
-    fetch(`https://github.com{username}/repos?sort=updated&per_page=100`)
-      .then((response) => {
-        if (!response.ok) throw new Error("Unable to fetch repositories.");
-        return response.json();
-      })
-      .then((repos) => {
-        status.style.display = "none";
-        const publicRepos = repos.filter((repo) => !repo.fork);
-
-        if (publicRepos.length === 0) {
-          status.style.display = "block";
-          status.textContent = "No public repositories found.";
-          return;
-        }
-
-        publicRepos.forEach((repo) => {
-          const card = document.createElement("article");
-          card.className = "card";
-
-          const liveUrl = repo.homepage && repo.homepage.trim() !== ""
-            ? repo.homepage
-            : `/${repo.name}/`;
-
-          const description = repo.description
-            ? repo.description
-            : "Open-source project repository by Kazik Hubert.";
-
-          const lang = repo.language ? repo.language : "Repository";
-
-          card.innerHTML = `
-            <div>
-              <h3><a href="${repo.html_url}" target="_blank" rel="noopener">${repo.name}</a></h3>
-              <p>${description}</p>
-            </div>
-            <div class="card-footer">
-              <span>${lang}</span>
-              <span>
-                <a href="${liveUrl}">Live Site</a> &bull;
-                <a href="${repo.html_url}" target="_blank" rel="noopener">Source</a>
-              </span>
-            </div>
-          `;
-          grid.appendChild(card);
-        });
-      })
-      .catch((error) => {
-        status.textContent = "Could not load repository list automatically. Visit GitHub directly to view all projects.";
-      });
-  </script>
 </body>
 </html>
